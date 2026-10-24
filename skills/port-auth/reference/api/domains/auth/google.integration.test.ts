@@ -78,6 +78,13 @@ describe("Google sign-in", () => {
     expect(cookies).toContain("google_code_verifier=")
   })
 
+  test("the state and verifier cookies are host-wide, so production can give them the __Host- prefix", async () => {
+    const response = await app.request("/api/auth/google/start")
+    const set = response.headers.getSetCookie().filter((cookie) => /google_(oauth_state|code_verifier)=/.test(cookie))
+    expect(set).toHaveLength(2)
+    for (const cookie of set) expect(cookie).toMatch(/; Path=\/(;|$)/)
+  })
+
   test("a successful callback exchanges the code with the verifier and signs in", async () => {
     const { location, cookies } = await start()
     const sent = stubTokenEndpoint(claimsFor("ok"))

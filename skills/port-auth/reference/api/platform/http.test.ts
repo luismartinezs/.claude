@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { isAllowedOrigin } from "./http.ts"
+import { forwardedClientIp, isAllowedOrigin } from "./http.ts"
 
 describe("isAllowedOrigin", () => {
   const app = "https://pawacook.app"
@@ -18,5 +18,22 @@ describe("isAllowedOrigin", () => {
     expect(isAllowedOrigin("http://127.0.0.1:4321", false, app)).toBe(true)
     expect(isAllowedOrigin("http://localhost.evil.example", false, app)).toBe(false)
     expect(isAllowedOrigin(undefined, false, app)).toBe(false)
+  })
+})
+
+describe("forwardedClientIp", () => {
+  test("behind the tunnel every visitor is named by Cloudflare, not by the local hop", () => {
+    // What production really receives: Caddy's X-Forwarded-For is the tunnel daemon for everyone.
+    expect(forwardedClientIp({ cloudflare: "198.51.100.7", forwarded: "::1" }, true)).toBe("198.51.100.7")
+    expect(forwardedClientIp({ cloudflare: "203.0.113.9", forwarded: "::1" }, true)).toBe("203.0.113.9")
+  })
+
+  test("without Cloudflare only the rightmost forwarded entry counts, which the proxy wrote", () => {
+    expect(forwardedClientIp({ forwarded: "6.6.6.6, 198.51.100.7" }, true)).toBe("198.51.100.7")
+  })
+
+  test("development ignores both headers and uses the socket", () => {
+    expect(forwardedClientIp({ cloudflare: "198.51.100.7", forwarded: "6.6.6.6" }, false)).toBeNull()
+    expect(forwardedClientIp({}, true)).toBeNull()
   })
 })

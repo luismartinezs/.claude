@@ -60,6 +60,7 @@ If the target lacks them, run `port-auth` first.
 | `api/domains/billing/public.ts` | `requireSubscription`, `requireAssistantAllowance`, `ASSISTANT_ALLOWANCE`: the whole surface for other domains |
 | `api/domains/billing/service.test.ts` | Access rule and price-metadata reading (pure) |
 | `api/domains/billing/billing.integration.test.ts` | Real Postgres: event filtering, re-read, late/duplicate checkouts, stale rows, signed webhook deliveries, 409, allowance |
+| `api/domains/billing/billing-race.integration.test.ts` | Real Postgres, deferred Stripe fakes: exact interleavings of a checkout webhook with page re-reads, and of two reads of one subscription; the cooldown stamp |
 | `api/domains/billing/paywall.integration.test.ts` | Billing switched ON via `vi.mock` of env + a fake Stripe: 402 on every protected family, checkout session params, missed-webhook 409 |
 | `api/db/schema/billing.ts`, `api/drizzle/subscriptions.sql` | The table and its greenfield SQL |
 | `api/platform/env.ts` + test | `NODE_ENV` required, Stripe vars, production `superRefine`, `stripeConfig` |
@@ -84,9 +85,27 @@ If the target lacks them, run `port-auth` first.
    metadata on the session AND `subscription_data` (it does not copy over).
 3. **Every delivery records Stripe's current state, never the event's copy.**
    Re-read the subscription; this makes retries, replays and out-of-order
-   delivery harmless without an event-id table (shared setup doc, step 8).
-   Processing errors answer 500 so Stripe retries; nothing is acknowledged
-   unapplied.
+   delivery harmless. Two reads can still race (shared setup doc, step 8:
+   "re-fetching alone does not prevent an older concurrent handler from
+   committing after a newer one"), so a write carries the time its read
+   started (never the time it was written) and the upsert only applies it
+   over an older read **of the same subscription**. That orders writes
+   without a lock. The times only order reads of one subscription; compared
+   across two they drop a payment (found in review: a lapsed subscriber pays
+   a new checkout, the redirected page re-reads the OLD subscription while
+   the webhook is still reading the new one, stamps the row later, and the
+   webhook's write is skipped; it answered 200, so Stripe never retried, and
+   the customer paid and saw the paywall). So every write is one of two kinds:
+   a *refresh* (page re-read, `customer.subscription.*`, re-recording the held
+   subscription) applies only while the row still holds that subscription id
+   and `updated_at <= readAt`; a *replace* (a completed checkout, the
+   pre-checkout repair) always lands when it brings a different id. The
+   cooldown stamp (`markChecked`) is a refresh too.
+   **Never hold a transaction, row lock or advisory lock while waiting on
+   Stripe**: each waiter pins a pooled connection, and a handful of requests
+   from one account empties a five-connection pool for everyone (found in the
+   Rust port: a paying subscriber got 500 after 3 s). Processing errors answer
+   500 so Stripe retries; nothing is acknowledged unapplied.
 4. **Subscription events only change the subscription the account holds.** A
    late event about a replaced subscription is ignored.
 5. **Access = live status AND this app's price.** `active` or `past_due`, and
@@ -99,11 +118,16 @@ If the target lacks them, run `port-auth` first.
    still grants access. When both are live, log
    `billing.duplicate_subscription` with both ids for a person to refund.
 7. **The stored row may say yes, but never alone says no.** A row that denies
-   access is re-read from Stripe before the paywall is shown (except final
-   statuses `canceled`, `incomplete_expired`, so lapsed accounts do not call
-   Stripe per page load), and checkout also lists the returning customer's
-   subscriptions. Found in production-like testing: a row written before a
-   schema change showed the paywall to a paying subscriber, who paid twice.
+   access is re-read from Stripe before the paywall is shown, and checkout
+   also lists the returning customer's subscriptions. Found in
+   production-like testing: a row written before a schema change showed the
+   paywall to a paying subscriber, who paid twice. The re-read is bounded:
+   final statuses (`canceled`, `incomplete_expired`) are never re-read, and
+   other denying rows (`unpaid`, `paused`, `incomplete`; `unpaid` is where
+   every lapsed subscriber lands when the account's retry setting is "mark
+   unpaid") at most once per `REREAD_COOLDOWN_MS` per account. Wherever the
+   re-read runs (status endpoint, every `planOf` call, a server-rendered 402
+   gate), it follows invariant 3: no lock or transaction across the call.
 8. **The server enforces the paywall on every route family with account data
    or per-call cost.** 402 whatever the page shows. The SPA gate is UX only.
 9. **The owner passes the paywall, and no one else does without paying.** The
@@ -118,6 +142,10 @@ If the target lacks them, run `port-auth` first.
    instead was tried and rejected — the setup doc records why.
 10. **Redirect URLs are built on the server from `APP_ORIGIN`.** Never accept
     `successUrl`/`returnUrl` from the client (open redirect via Stripe).
+    **Checkout and portal are rate-limited per account** (`BILLING_LIMITS`,
+    429): any signed-in account, free through a magic link, can reach them,
+    and each call spends the Stripe account's rate limit that every App Forge
+    Labs app shares.
 11. **The portal uses the app's own configuration**, created through the API
     (the Dashboard edits only the shared default): no plan switching, cancel at
     period end.
@@ -146,7 +174,18 @@ If the target lacks them, run `port-auth` first.
   account-wide retry setting must end in cancel or unpaid.
 - **What the paywall covers**: *whole workspace* → as reference. *Some
   features* → gate only those route families and let the SPA show both states;
-  the 402 test lists exactly the gated families.
+  the 402 test lists exactly the gated families. *Free and paid plans*
+  (`planOf` asked by many handlers) → each call may re-read Stripe, which is
+  why the cooldown in invariant 7 is not optional; resolve the plan once per
+  request where a handler asks more than once.
+- **Rendering**: *JSON SPA* → as reference: the 402 gate reads the row, and
+  the status endpoint re-reads before the SPA shows the paywall.
+  *Server-rendered pages* → there is no status call, so the gate itself
+  re-reads a denying row (`currentSubscription`) before rendering the
+  paywall, under the cooldown and without a lock. Subscribe and Manage are
+  forms that POST and answer 303 to Stripe: a page CSP with
+  `form-action 'self'` blocks that redirect in Chromium, so add
+  `https://checkout.stripe.com https://billing.stripe.com` to `form-action`.
 - **Usage allowance**: *per-call cost (LLM, API)* → keep
   `requireAssistantAllowance`, set the number from measured cost per call and
   write the arithmetic into the plan doc. *No per-call cost* → drop it and its

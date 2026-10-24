@@ -9,9 +9,17 @@ import { db } from "../../platform/db.ts"
 import { env } from "../../platform/env.ts"
 import { hashToken, newId, newToken } from "../../platform/ids.ts"
 import { SESSION_COOKIE } from "../auth/public.ts"
-import { createStripeWebhook } from "./api.ts"
+import { BILLING_LIMITS, createStripeWebhook } from "./api.ts"
 import { ASSISTANT_ALLOWANCE } from "./public.ts"
-import { APP_METADATA, currentSubscription, grantsAccess, handleStripeEvent, subscriptionBeforeCheckout, type StripeReader } from "./service.ts"
+import {
+  APP_METADATA,
+  currentSubscription,
+  grantsAccess,
+  handleStripeEvent,
+  REREAD_COOLDOWN_MS,
+  subscriptionBeforeCheckout,
+  type StripeReader,
+} from "./service.ts"
 
 /** Drives the real HTTP app against the real database, like the auth suite. */
 
@@ -76,6 +84,9 @@ const checkoutCompleted = (metadata: Record<string, string>, accountId: string, 
     data: { object: { metadata, client_reference_id: accountId, subscription: subscriptionId } },
   }) as unknown as Stripe.Event
 
+/** A row last confirmed with Stripe longer ago than the re-read cooldown. */
+const checkedLongAgo = () => new Date(Date.now() - REREAD_COOLDOWN_MS - 60_000)
+
 const subscriptionOf = async (accountId: string) =>
   (await db.select().from(subscriptions).where(eq(subscriptions.accountId, accountId)))[0]
 
@@ -91,7 +102,11 @@ const useAllowance = (accountId: string, count: number) =>
 
 afterAll(async () => {
   const run = await db.select({ id: accounts.id }).from(accounts).where(like(accounts.email, `${RUN}-%`))
-  for (const { id } of run) await db.delete(rateLimits).where(eq(rateLimits.key, `assistant-allowance:${id}`))
+  for (const { id } of run) {
+    for (const bucket of ["assistant-allowance", "billing-checkout", "billing-portal"]) {
+      await db.delete(rateLimits).where(eq(rateLimits.key, `${bucket}:${id}`))
+    }
+  }
   await db.delete(accounts).where(like(accounts.email, `${RUN}-%`))
 })
 
@@ -193,6 +208,24 @@ describe("stripe events", () => {
     expect(await subscriptionOf(id)).toMatchObject({ status: "canceled" })
   })
 
+  test("a delivery whose read started before the stored one cannot put an older state back", async () => {
+    const { id } = await signedInAccount("ordering")
+    // A concurrent delivery whose read started later has already recorded the cancellation.
+    await db
+      .update(subscriptions)
+      .set({ status: "canceled", updatedAt: new Date(Date.now() + 60_000) })
+      .where(eq(subscriptions.accountId, id))
+    // This delivery read Stripe earlier, while the subscription was still active, and lands last.
+    const { client } = fakeStripe({ [`sub_${id}`]: subscription(`cus_${id}`, "active") })
+
+    await handleStripeEvent(client, {
+      type: "customer.subscription.updated",
+      data: { object: { id: `sub_${id}`, status: "active", metadata: APP_METADATA } },
+    } as unknown as Stripe.Event)
+
+    expect(await subscriptionOf(id)).toMatchObject({ status: "canceled" })
+  })
+
   test("an event about a subscription no account holds changes nothing", async () => {
     const { id } = await signedInAccount("unheld")
     const { client, retrieved } = fakeStripe({})
@@ -223,7 +256,7 @@ describe("current subscription", () => {
   test("a stored row that denies access is re-read from Stripe, so a paying subscriber is not asked to pay again", async () => {
     const { id } = await signedInAccount("stale")
     // Written before product_key existed, or while a webhook was lost.
-    await db.update(subscriptions).set({ productKey: null }).where(eq(subscriptions.accountId, id))
+    await db.update(subscriptions).set({ productKey: null, updatedAt: checkedLongAgo() }).where(eq(subscriptions.accountId, id))
     const { client, retrieved } = fakeStripe({ [`sub_${id}`]: subscription(`cus_${id}`, "active") })
 
     const row = await currentSubscription(client, id)
@@ -241,9 +274,24 @@ describe("current subscription", () => {
     expect(retrieved).toEqual([])
   })
 
+  test("a denying row confirmed within the cooldown is served without calling Stripe again", async () => {
+    const { id } = await signedInAccount("lapsed-unpaid")
+    await db.update(subscriptions).set({ status: "unpaid", updatedAt: checkedLongAgo() }).where(eq(subscriptions.accountId, id))
+    const { client, retrieved } = fakeStripe({ [`sub_${id}`]: subscription(`cus_${id}`, "unpaid") })
+
+    // A burst of gated requests from one lapsed account: one Stripe read, not one per request.
+    for (let i = 0; i < 5; i++) expect(grantsAccess((await currentSubscription(client, id))!, true)).toBe(false)
+    expect(retrieved).toEqual([`sub_${id}`])
+
+    // After the cooldown it is confirmed again.
+    await currentSubscription(client, id, new Date(Date.now() + REREAD_COOLDOWN_MS + 1_000))
+    expect(retrieved).toEqual([`sub_${id}`, `sub_${id}`])
+  })
+
   test("a subscription that ended for good stays denied without calling Stripe", async () => {
     const { id } = await signedInAccount("ended")
-    await db.update(subscriptions).set({ status: "canceled" }).where(eq(subscriptions.accountId, id))
+    // Past the cooldown, so only the final status keeps Stripe out of it.
+    await db.update(subscriptions).set({ status: "canceled", updatedAt: checkedLongAgo() }).where(eq(subscriptions.accountId, id))
     const { client, retrieved } = fakeStripe({})
 
     expect(grantsAccess((await currentSubscription(client, id))!, true)).toBe(false)
@@ -276,13 +324,30 @@ describe("before checkout", () => {
 })
 
 describe("checkout", () => {
+  const post = (path: string, cookie: string) =>
+    app.request(path, { method: "POST", headers: { Origin: env.APP_ORIGIN, Cookie: cookie } })
+
   test("an account that already has access cannot start a second subscription", async () => {
     const { cookie } = await signedInAccount("already")
-    const response = await app.request("/api/billing/checkout", {
-      method: "POST",
-      headers: { Origin: env.APP_ORIGIN, Cookie: cookie },
-    })
+    const response = await post("/api/billing/checkout", cookie)
     expect(response.status).toBe(409)
+  })
+
+  test("one account cannot loop checkout or the portal against the shared Stripe account", async () => {
+    // Every request here is answered before Stripe is called (409, then 404 without a row), so the
+    // test is safe whether or not a Stripe key is configured locally.
+    const { id, cookie } = await signedInAccount("looping")
+    const { limit: checkouts } = BILLING_LIMITS.checkoutPerAccount
+    for (let i = 0; i < checkouts; i++) expect((await post("/api/billing/checkout", cookie)).status).toBe(409)
+    expect((await post("/api/billing/checkout", cookie)).status).toBe(429)
+
+    await db.delete(subscriptions).where(eq(subscriptions.accountId, id))
+    const { limit: portals } = BILLING_LIMITS.portalPerAccount
+    for (let i = 0; i < portals; i++) expect((await post("/api/billing/portal", cookie)).status).toBe(404)
+    expect((await post("/api/billing/portal", cookie)).status).toBe(429)
+
+    // The limit is per account: another account is unaffected.
+    expect((await post("/api/billing/checkout", (await signedInAccount("neighbour")).cookie)).status).toBe(409)
   })
 })
 

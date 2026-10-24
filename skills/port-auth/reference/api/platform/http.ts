@@ -40,14 +40,35 @@ export const apiSecurityHeaders = secureHeaders({
 })
 
 /**
- * The client's IP for rate limiting. In production the API listens behind one
- * reverse proxy that appends the peer address to X-Forwarded-For, so the
- * rightmost entry is the only one a client cannot forge. Without a proxy the
- * socket address is used.
+ * Which address a request comes from, given what the ingress put in front of
+ * the API. Production traffic arrives Cloudflare Tunnel -> Caddy -> API, and
+ * both hops are local: Caddy replaces X-Forwarded-For with its own peer, which
+ * is the tunnel daemon (`::1` or `127.0.0.1`) for every visitor. Keying on it
+ * turns every per-IP limit into one bucket for the whole app. Cloudflare names
+ * the real client in CF-Connecting-IP and overwrites any value a client sends,
+ * so it is trustworthy as long as the origin has no public port (the tunnel is
+ * the only way in). Without it (an origin served by Caddy directly) the
+ * rightmost forwarded entry, which Caddy writes, is the only one a client
+ * cannot forge. Returns null when neither applies.
  */
+export const forwardedClientIp = (
+  headers: { cloudflare?: string; forwarded?: string },
+  production: boolean,
+): string | null => {
+  if (!production) return null
+  const cloudflare = headers.cloudflare?.trim()
+  if (cloudflare) return cloudflare
+  if (headers.forwarded) return headers.forwarded.split(",").at(-1)?.trim() || "unknown"
+  return null
+}
+
+/** The client's IP for rate limiting: the ingress's word in production, the socket otherwise. */
 export const clientIp = (c: Context): string => {
-  const forwarded = c.req.header("x-forwarded-for")
-  if (isProduction && forwarded) return forwarded.split(",").at(-1)?.trim() || "unknown"
+  const forwarded = forwardedClientIp(
+    { cloudflare: c.req.header("cf-connecting-ip"), forwarded: c.req.header("x-forwarded-for") },
+    isProduction,
+  )
+  if (forwarded) return forwarded
   try {
     return getConnInfo(c).remote.address ?? "unknown"
   } catch {

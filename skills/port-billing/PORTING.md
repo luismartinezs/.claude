@@ -72,6 +72,12 @@ Reference: `api/domains/billing/`, `api/app.ts`, `wiring/gated-routes.txt`
   Prove it with the "reachable without an Origin header" test.
 - **Trap**: the webhook must read the raw body (`c.req.text()`) and nothing may
   parse JSON before it. Body-parsing middleware on `/api/*` breaks signatures.
+- **Trap**: if the target serializes billing writes per account or per
+  subscription (a `stripe_events` ledger, an advisory lock, `SELECT ... FOR
+  UPDATE`), read Stripe BEFORE opening the transaction and pass the read's
+  start time in, as `writeSubscription(..., readAt)` does. A lock taken first
+  and held across the Stripe call turns one lapsed account into a pool
+  outage (invariant 3).
 - Mount `requireSubscription` after `requireAccount` on every gated route
   family; `requireAssistantAllowance` after it where per-call cost applies.
   Add `payment_required` and `conflict` to the shared API error enum.
@@ -81,9 +87,13 @@ Reference: `api/domains/billing/`, `api/app.ts`, `wiring/gated-routes.txt`
 
 Reference: `*.test.ts` under `api/domains/billing/`
 
-- Port all three suites. `billing.integration.test.ts` fakes Stripe through
+- Port all four suites. `billing.integration.test.ts` fakes Stripe through
   the `StripeReader` seam and signs real webhook requests with
-  `generateTestHeaderStringAsync`; `paywall.integration.test.ts` switches
+  `generateTestHeaderStringAsync`; `billing-race.integration.test.ts` holds
+  Stripe's answers on deferred promises so each race runs in one exact order
+  (if the target's re-read asks `hasAccess` rather than `grantsAccess(row,
+  true)`, give it the paywall suite's `vi.mock` of env, or the re-read never
+  runs); `paywall.integration.test.ts` switches
   billing on with `vi.mock` of the env module and fakes the Stripe client via
   `vi.mock` of the service module.
 - **Trap**: tests must pass whether or not the developer's `.env` has Stripe
@@ -92,6 +102,9 @@ Reference: `*.test.ts` under `api/domains/billing/`
 - **Trap**: the target's `.env` may hold real provider keys (Resend, Stripe
   live). Integration tests must never reach a live service; blank those keys
   for the test run or make the suite hermetic.
+- **Trap**: a test that expects a denying row to be re-read must backdate its
+  `updatedAt` past `REREAD_COOLDOWN_MS`; a freshly inserted row is inside the
+  cooldown and is served without calling Stripe.
 - **Trap**: never put the real owner address in a database-backed test.
   Integration tests share the development database, so a suite that inserts it
   collides with the account the owner signs in with locally, and its cleanup
@@ -127,6 +140,10 @@ Reference: `e2e/`
   workspace show (Sign out), not a workspace heading.
 - Port `billing.spec.ts`; its tests skip themselves when Stripe is not
   configured.
+- **Trap**: if Playwright starts the servers (`webServer`), its `env` is merged
+  over `process.env`, so a real Stripe key in the developer's `.env` reaches
+  e2e. Set every Stripe, Google and Resend variable explicitly (blank, or the
+  provider stub's URL).
 
 ## 7. Provision Stripe (test, then live)
 
@@ -165,7 +182,12 @@ Use the TARGET's commands.
    foreign-app events untouched, re-read on checkout and subscription events,
    foreign price denied, late checkout does not replace live subscription,
    duplicate kept + logged, resubscribe replaces ended, stale row healed, final
-   statuses not re-read, lost-webhook subscription found before checkout,
+   statuses not re-read, denying row re-read at most once per cooldown (also
+   when Stripe no longer knows the subscription), an older read of the same
+   subscription never overwrites a newer one and the row records the read's
+   start, a page re-read during or after the checkout webhook never drops or
+   replaces the paid subscription, checkout and portal 429 past their
+   per-account limit, lost-webhook subscription found before checkout,
    signed delivery recorded, tampered/foreign-secret/unsigned refused before
    any read, webhook reachable without Origin, 402 on every gated family, 409
    on second checkout, checkout session params (mode, client_reference_id,

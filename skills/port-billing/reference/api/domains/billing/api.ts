@@ -4,6 +4,7 @@ import type { BillingStatus, Redirect } from "@pawacook/contracts"
 import { currentAccount, requireAccount, type AuthedEnv } from "../auth/public.ts"
 import { env, stripeConfig } from "../../platform/env.ts"
 import { log } from "../../platform/logger.ts"
+import { isRateLimited, type RateLimit } from "../../platform/rate-limit.ts"
 import {
   APP_METADATA,
   currentSubscription,
@@ -20,6 +21,18 @@ const APP_URL = `${env.APP_ORIGIN}/app/`
 
 const notConfigured = { error: "not_found", message: "Billing is not configured" } as const
 
+/**
+ * Checkout and portal each cost several calls on the Stripe account every App
+ * Forge Labs app shares, and any signed-in account (free, via a magic link)
+ * can reach them. Per account, so one script cannot spend the shared limit.
+ */
+export const BILLING_LIMITS = {
+  checkoutPerAccount: { limit: 10, windowSeconds: 60 * 60 },
+  portalPerAccount: { limit: 20, windowSeconds: 60 * 60 },
+} satisfies Record<string, RateLimit>
+
+const tooManyRequests = { error: "rate_limited", message: "Too many attempts. Try again later." } as const
+
 export const billingApi = new Hono<AuthedEnv>()
 
 billingApi.use("*", requireAccount)
@@ -35,6 +48,7 @@ billingApi.get("/", async (c) => {
 /** Starts Stripe's hosted checkout for the one monthly plan. */
 billingApi.post("/checkout", async (c) => {
   const account = currentAccount(c)
+  if (await isRateLimited(`billing-checkout:${account.id}`, BILLING_LIMITS.checkoutPerAccount)) return c.json(tooManyRequests, 429)
   // The owner already has access, and a checkout would bill them for it.
   if (isOwner(account.email)) return c.json({ error: "conflict", message: "Already subscribed" }, 409)
   const row = stripe ? await subscriptionBeforeCheckout(stripe, account.id) : await findSubscription(account.id)
@@ -59,8 +73,10 @@ billingApi.post("/checkout", async (c) => {
 
 /** Stripe's hosted portal: payment method, invoices, cancellation. */
 billingApi.post("/portal", async (c) => {
+  const account = currentAccount(c)
+  if (await isRateLimited(`billing-portal:${account.id}`, BILLING_LIMITS.portalPerAccount)) return c.json(tooManyRequests, 429)
   if (!stripe || !stripeConfig) return c.json(notConfigured, 404)
-  const row = await findSubscription(currentAccount(c).id)
+  const row = await findSubscription(account.id)
   if (!row) return c.json({ error: "not_found", message: "No subscription to manage" }, 404)
   const session = await stripe.billingPortal.sessions.create({
     customer: row.stripeCustomerId,

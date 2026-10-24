@@ -20,6 +20,7 @@ writing code. If any decision is ambiguous, ask the user now.
 | What does the spec say about sign-in methods and copy? Does it conflict with the user's request? | **Methods** (+ spec amendment) |
 | Is there an existing auth implementation, library, or hosted provider? Existing users/sessions in any environment? | **Existing auth**, **Existing data** |
 | How are site, SPA and API served in prod (Caddyfile/nginx) and in dev (proxies, ports)? | **Topology** |
+| How does production traffic reach the API (tunnel, direct Caddy, Cloudflare proxy), and is the origin's port public? | **Ingress** (client IP header) |
 | Backend framework and runtime; how routes and middleware are registered; is there CORS middleware now? | **Backend framework** |
 | Database, ORM, migration workflow; is it a TTY-prompting generator? | **Database** |
 | Email transport present? | **Email** |
@@ -38,6 +39,9 @@ Reference: `api/platform/`, `wiring/env.example`
   from the repo root silently read nothing. Resolve from `import.meta.url`.
 - Add `ids.ts` (`newToken`, `hashToken`), `email.ts` (outbox fallback),
   `rate-limit.ts`, `http.ts` (Origin guard, security headers, `clientIp`).
+  `clientIp` follows the **Ingress** decision; **trap**: every in-process test
+  request is `local`, so no test notices a production `clientIp` that names
+  the proxy. `forwardedClientIp`'s unit test pins the production headers.
 - Add `.dev/` (or the renamed outbox dir) to `.gitignore`.
 - **Run the target's typecheck now**, plus `env.test.ts` and `http.test.ts`.
 
@@ -106,6 +110,10 @@ Reference: `e2e/`, `wiring/playwright.config.ts`
 - `baseURL` = site origin (env-overridable). Global setup clears rate-limit
   counters (never loosen production limits for tests).
 - Replace any existing dev-stub sign-in helper with `support/auth.ts`.
+- **Trap**: if the port lets Playwright start the servers (`webServer`), its
+  `env` is merged over `process.env`, which carries whatever `.env` the
+  developer has. Set every provider variable explicitly (blank, or the stub's
+  URL) so a real Google/Resend/Stripe key in `.env` never reaches e2e.
 - Port `auth.spec.ts`; adapt copy selectors to the target's text.
 
 ## 7. Production wiring and docs
@@ -113,7 +121,10 @@ Reference: `e2e/`, `wiring/playwright.config.ts`
 Reference: `wiring/Caddyfile`
 
 - Proxy config: security headers for static routes; the API reachable only
-  through the proxy (rightmost `X-Forwarded-For` trust depends on it).
+  through the proxy, and the proxy only through the ingress the **Ingress**
+  decision named (trusting `CF-Connecting-IP` depends on the origin having
+  no public port; on shared-infra hosts the public 80/443 are firewalled and
+  cloudflared dials `https://localhost:443`).
 - Google Cloud Console: redirect URI `<APP_ORIGIN>/api/auth/google/callback`
   for every environment; JavaScript origins are not needed for this flow.
 - Resend: verified sending domain (SPF, DKIM, DMARC) before launch.
@@ -138,7 +149,9 @@ Use the TARGET's commands.
 4. Playwright against the running dev stack, with a real magic-link sign-in.
 5. Runtime evidence: `/api/auth/session` returns `methods`; an unauthenticated
    protected route returns 401; a request from another port confirms which app
-   owns the API port.
+   owns the API port. After the first production sign-in, read the per-IP
+   rate-limit keys (read-only query): no key may end in `::1`, `127.0.0.1` or
+   `unknown`; if one does, `clientIp` is reading the proxy, not the visitor.
 6. Look at the sign-in screen: desktop and 390px wide, with Google enabled
    (set a dummy secret locally) and disabled.
 7. Report: file map; decisions from step 0; copied vs adapted vs dropped;

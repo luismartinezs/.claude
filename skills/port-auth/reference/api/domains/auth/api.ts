@@ -23,7 +23,7 @@ import {
   resolveAccount,
   type VerifiedIdentity,
 } from "./service.ts"
-import { clearSessionCookie, readSessionCookie, writeSessionCookie } from "./session-cookie.ts"
+import { clearSessionCookie, hostOnlyCookieName, readSessionCookie, writeSessionCookie } from "./session-cookie.ts"
 
 const FIFTEEN_MINUTES = 15 * 60
 
@@ -42,9 +42,10 @@ const googleClient: GoogleClient | null = google && {
   redirectUri: `${env.APP_ORIGIN}/api/auth/google/callback`,
 }
 
-const OAUTH_COOKIE_PATH = "/api/auth/google"
-const STATE_COOKIE = "google_oauth_state"
-const VERIFIER_COOKIE = "google_code_verifier"
+// `__Host-` requires Path=/, which also stops a sibling subdomain planting a
+// longer-path cookie that the browser would send ahead of ours.
+const STATE_COOKIE = hostOnlyCookieName("google_oauth_state", isProduction)
+const VERIFIER_COOKIE = hostOnlyCookieName("google_code_verifier", isProduction)
 
 const tooManyRequests = (c: Context) =>
   c.json({ error: "rate_limited", message: "Too many attempts. Try again in a few minutes." }, 429)
@@ -129,7 +130,7 @@ authApi.post("/email/verify", async (c) => {
 
 // === Google (authorization code + PKCE) ===
 
-const oauthCookie = { httpOnly: true, secure: isProduction, sameSite: "Lax", path: OAUTH_COOKIE_PATH, maxAge: 600 } as const
+const oauthCookie = { httpOnly: true, secure: isProduction, sameSite: "Lax", path: "/", maxAge: 600 } as const
 
 const failGoogle = (c: Context, reason: string) => {
   log.warn("auth.google_failed", { reason })
@@ -153,8 +154,8 @@ authApi.get("/google/callback", async (c) => {
   const expectedState = getCookie(c, STATE_COOKIE)
   const codeVerifier = getCookie(c, VERIFIER_COOKIE)
   // One attempt per start: the cookies are spent whatever happens next.
-  deleteCookie(c, STATE_COOKIE, { path: OAUTH_COOKIE_PATH, secure: isProduction })
-  deleteCookie(c, VERIFIER_COOKIE, { path: OAUTH_COOKIE_PATH, secure: isProduction })
+  deleteCookie(c, STATE_COOKIE, { path: "/", secure: isProduction })
+  deleteCookie(c, VERIFIER_COOKIE, { path: "/", secure: isProduction })
 
   // The person closed or declined Google's screen: back to sign-in, not an error.
   if (c.req.query("error") === "access_denied") return c.redirect(APP_URL)

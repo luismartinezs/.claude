@@ -1,5 +1,5 @@
 import Stripe from "stripe"
-import { eq } from "drizzle-orm"
+import { and, eq, lte, ne, or } from "drizzle-orm"
 import { subscriptions } from "../../db/schema/index.ts"
 import { db } from "../../platform/db.ts"
 import { stripeConfig } from "../../platform/env.ts"
@@ -10,6 +10,14 @@ const ACCESS_STATUSES = new Set(["active", "past_due"])
 
 /** Stripe never moves a subscription out of these, so a stored copy of them cannot be stale. */
 const FINAL_STATUSES = new Set(["canceled", "incomplete_expired"])
+
+/**
+ * A denying row that is not final (`unpaid`, `paused`, `incomplete`) is
+ * confirmed with Stripe at most this often per account. Without it every gated
+ * request from such an account is a Stripe call on the shared account's rate
+ * limit, and a page that asks twice asks Stripe twice.
+ */
+export const REREAD_COOLDOWN_MS = 60_000
 
 export const stripe = stripeConfig && new Stripe(stripeConfig.secretKey)
 
@@ -72,19 +80,66 @@ const entitlementOf = (subscription: Stripe.Subscription): Entitlement => ({
   productKey: productKeyOf(subscription),
 })
 
-const writeSubscription = async (accountId: string, subscription: Stripe.Subscription): Promise<void> => {
+/**
+ * Records a subscription as Stripe reported it to a read that started at
+ * `readAt`, which becomes the row's `updatedAt`. A read that started before the
+ * stored one is older news and changes nothing, so concurrent webhook
+ * deliveries and page re-reads cannot put an older state back, and no
+ * transaction or lock is held while Stripe answers (a lock held across a
+ * Stripe call ties up a pooled connection per waiting request).
+ *
+ * Times only order reads of the same subscription. A `refresh` (a page re-read,
+ * a subscription event) changes the row only while it still holds that
+ * subscription, so it cannot put back one a checkout replaced. A `replace` (a
+ * completed checkout, the pre-checkout repair) always lands when it brings a
+ * different subscription: whether to replace was decided against Stripe by the
+ * caller, and a refresh of the old one that read later must not drop it.
+ */
+const writeSubscription = async (
+  accountId: string,
+  subscription: Stripe.Subscription,
+  readAt: Date,
+  mode: "refresh" | "replace",
+): Promise<void> => {
   const row = {
     accountId,
     stripeCustomerId: idOf(subscription.customer)!,
     stripeSubscriptionId: subscription.id,
     ...entitlementOf(subscription),
-    updatedAt: new Date(),
+    updatedAt: readAt,
   }
-  await db
+  const written = await db
     .insert(subscriptions)
     .values(row)
-    .onConflictDoUpdate({ target: subscriptions.accountId, set: row })
+    .onConflictDoUpdate({
+      target: subscriptions.accountId,
+      set: row,
+      setWhere:
+        mode === "refresh"
+          ? and(eq(subscriptions.stripeSubscriptionId, subscription.id), lte(subscriptions.updatedAt, readAt))
+          : or(ne(subscriptions.stripeSubscriptionId, subscription.id), lte(subscriptions.updatedAt, readAt)),
+    })
+    .returning({ accountId: subscriptions.accountId })
+  if (written.length === 0) return
   log.info("billing.subscription_recorded", { userId: accountId, status: row.status, productKey: row.productKey })
+}
+
+/**
+ * Starts the cooldown for a row Stripe had nothing newer for, without overwriting a newer read,
+ * and only while the row still holds the subscription that was read: news that an old,
+ * replaced subscription is gone says nothing about the one a checkout put in its place.
+ */
+const markChecked = async (accountId: string, subscriptionId: string, readAt: Date): Promise<void> => {
+  await db
+    .update(subscriptions)
+    .set({ updatedAt: readAt })
+    .where(
+      and(
+        eq(subscriptions.accountId, accountId),
+        eq(subscriptions.stripeSubscriptionId, subscriptionId),
+        lte(subscriptions.updatedAt, readAt),
+      ),
+    )
 }
 
 /** Only the Stripe calls the webhook makes, so tests can stand in for Stripe. */
@@ -105,15 +160,22 @@ const retrieveIfExists = async (client: StripeReader, id: string): Promise<Strip
  * access. That copy can be stale (a lost webhook, a column added after it was
  * written), and trusting it would show the paywall to a paying subscriber and
  * let them start a second, duplicate subscription. Rows that already grant
- * access, or that ended for good, are served from the database, so neither a
+ * access, or that ended for good, are served from the database, and a
+ * denying row read from Stripe within the cooldown is trusted, so neither a
  * subscriber nor a lapsed account calls Stripe on every page load.
  */
-export const currentSubscription = async (client: StripeReader | null, accountId: string): Promise<SubscriptionRow | null> => {
+export const currentSubscription = async (
+  client: StripeReader | null,
+  accountId: string,
+  now = new Date(),
+): Promise<SubscriptionRow | null> => {
   const row = await findSubscription(accountId)
-  if (!client || !row || hasAccess(row) || FINAL_STATUSES.has(row.status)) return row
+  // Holding a Stripe client means billing is on, whatever this process's env says (tests pass one in).
+  if (!client || !row || grantsAccess(row, true) || FINAL_STATUSES.has(row.status)) return row
+  if (now.getTime() - row.updatedAt.getTime() < REREAD_COOLDOWN_MS) return row
   const subscription = await retrieveIfExists(client, row.stripeSubscriptionId)
-  if (!subscription) return row
-  await writeSubscription(accountId, subscription)
+  if (subscription) await writeSubscription(accountId, subscription, now, "refresh")
+  else await markChecked(accountId, row.stripeSubscriptionId, now)
   return findSubscription(accountId)
 }
 
@@ -125,11 +187,12 @@ export const currentSubscription = async (client: StripeReader | null, accountId
  */
 export const subscriptionBeforeCheckout = async (client: StripeReader, accountId: string): Promise<SubscriptionRow | null> => {
   const row = await currentSubscription(client, accountId)
-  if (!row || hasAccess(row)) return row
+  if (!row || grantsAccess(row, true)) return row
+  const readAt = new Date()
   const { data } = await client.subscriptions.list({ customer: row.stripeCustomerId, status: "all", limit: 100 })
   const live = data.find((subscription) => grantsAccess(entitlementOf(subscription), true))
   if (!live) return row
-  await writeSubscription(accountId, live)
+  await writeSubscription(accountId, live, readAt, "replace")
   return findSubscription(accountId)
 }
 
@@ -160,8 +223,9 @@ export const handleStripeEvent = async (client: StripeReader, event: Stripe.Even
         .from(subscriptions)
         .where(eq(subscriptions.stripeSubscriptionId, event.data.object.id))
       if (!row) return
+      const readAt = new Date()
       const subscription = await retrieveIfExists(client, row.stripeSubscriptionId)
-      if (subscription) await writeSubscription(row.accountId, subscription)
+      if (subscription) await writeSubscription(row.accountId, subscription, readAt, "refresh")
       return
     }
   }
@@ -175,6 +239,7 @@ export const handleStripeEvent = async (client: StripeReader, event: Stripe.Even
  * a person can resolve, so it is logged as an error with both ids.
  */
 const recordCheckout = async (client: StripeReader, accountId: string, subscriptionId: string): Promise<void> => {
+  const readAt = new Date()
   const incoming = await retrieveIfExists(client, subscriptionId)
   if (!incoming) return
 
@@ -189,10 +254,10 @@ const recordCheckout = async (client: StripeReader, accountId: string, subscript
           duplicateSubscriptionId: incoming.id,
         })
       }
-      await writeSubscription(accountId, held)
+      await writeSubscription(accountId, held, readAt, "refresh")
       return
     }
   }
 
-  await writeSubscription(accountId, incoming)
+  await writeSubscription(accountId, incoming, readAt, "replace")
 }
