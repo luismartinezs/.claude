@@ -4,6 +4,7 @@
 #   claude-account status                 every account: where it lives here, who is logged in
 #   claude-account login <label>          log this machine into <label> (once per machine)
 #   claude-account run <label> [args...]  start claude as <label>
+#   claude-account labels | dir <label>   the Claude labels; where <label>'s config lives here
 #
 # Accounts and their emails are listed in ~/doctrine/accounts.json; the rules are in
 # doctrine/infra.md, "Coding-agent subscription accounts".
@@ -99,6 +100,8 @@ account_dir() {
 
 cmd=${1:-status}; shift || true
 case $cmd in
+  labels) registry_labels ;;
+  dir) account_dir "${1:?usage: claude-account dir <label>}" ;;
   status)
     for label in $(registry_labels); do
       want=$(registry_email "$label"); dir=$(account_dir "$label")
@@ -130,5 +133,5 @@ case $cmd in
     [[ $got == "$want" ]] || die "$dir is logged in as $got, but $label is $want; claude-account login $label"
     sync_links "$dir"; sync_mcp "$dir"
     CLAUDE_CONFIG_DIR=$dir exec claude "$@" ;;
-  *) die "unknown command '$cmd' (status | login <label> | run <label> [args])" ;;
+  *) die "unknown command '$cmd' (status | login <label> | run <label> [args] | labels | dir <label>)" ;;
 esac
