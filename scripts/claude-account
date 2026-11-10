@@ -22,7 +22,7 @@ REGISTRY="$HOME/doctrine/accounts.json"
 # Identity and per-account state. Everything else in ~/.claude is shared by link. cache/ and the
 # daemon hold account-scoped server state; .git belongs to the shared directory, not to an account.
 PER_ACCOUNT=(.credentials.json .claude.json .claude.json.lock backups cache daemon daemon.log
-  stats-cache.json mcp-needs-auth-cache.json .git .gitignore)
+  stats-cache.json mcp-needs-auth-cache.json .last-update-result.json .git .gitignore)
 
 die() { echo "claude-account: $*" >&2; exit 1; }
 [[ -r $REGISTRY ]] || die "no registry at $REGISTRY (clone doctrine to ~/doctrine)"
