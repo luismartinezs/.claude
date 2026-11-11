@@ -10,11 +10,11 @@ Images he attaches or mentions go in the run's `notes/`.
 
 Continue an existing run with the version that made it:
 
-- `~/claymore/landing-page-v3/<SLUG>/run.json` exists: follow
+- `~/playbook-runs/landing-page-v3/<SLUG>/run.json` exists: follow
   /home/luis/dev/playbooks/landing-page-v3/instructions.md.
-- `~/claymore/postma-landing/<SLUG>/run.json` exists: follow
+- `~/playbook-runs/postma-landing/<SLUG>/run.json` exists: follow
   /home/luis/dev/playbooks/landing-page-v2/instructions.md.
-- `~/claymore/landing/<SLUG>/state.md` exists: follow
+- `~/playbook-runs/landing/<SLUG>/state.md` exists: follow
   /home/luis/dev/playbooks/landing-page-v1/instructions.md.
 
 If more than one exists, ask which run he means. If none exists, start a new run with the
