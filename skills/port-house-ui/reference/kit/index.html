@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" class="h-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House UI kit · draft 2</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<script src="kit.js" defer></script>
+<script src="effects.js" defer></script>
+<style>
+  /* Documentation layout only. */
+  .doc-top { padding: var(--h-s-9) 0 var(--h-s-8); }
+  .doc-top .h-lede { max-width: 52ch; margin-top: var(--h-s-5); }
+  .doc-sec { padding: var(--h-s-9) 0; border-top: 1px solid var(--line); }
+  .doc-sec > .h-wrap > p.h-body { margin-top: var(--h-s-4); }
+  .files { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--h-s-4); margin-top: var(--h-s-6); }
+  .files div { background: var(--bg-2); padding: 18px; border-radius: var(--h-r-md); }
+  .files code { font-weight: 700; font-size: var(--h-t-small); }
+  .files p { font-size: var(--h-t-meta); color: var(--fg-muted); margin-top: 6px; }
+  pre { border-radius: var(--h-r-md); background: var(--h-c-black); color: #E6ECF7; padding: 20px 22px; font-size: 14px; line-height: 1.6; overflow-x: auto; margin-top: var(--h-s-5); }
+  .sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--h-s-4); margin-top: var(--h-s-6); }
+  .sw > div { border: 1px solid var(--line); border-radius: var(--h-r-md); overflow: hidden; }
+  .sw .chip { height: 120px; display: flex; align-items: end; padding: 14px; font-weight: 700; }
+  .sw .cap { padding: 12px 14px; font-size: var(--h-t-meta); color: var(--fg-muted); }
+  .sw .cap b { display: block; color: var(--fg); font-size: var(--h-t-small); }
+  .ramp { margin-top: var(--h-s-6); border-top: 1px solid var(--line); }
+  .ramp > div { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--h-s-5); align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .ramp code { font-size: var(--h-t-meta); color: var(--fg-muted); }
+  .regs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--h-stage-inset); margin-inline: var(--h-stage-inset); }
+  .reg { border-radius: var(--h-r-lg); }
+  .reg { padding: var(--h-s-7) var(--h-s-6); display: grid; gap: var(--h-s-5); align-content: start; }
+  .reg__head b { font-size: 22px; font-weight: 800; } .reg__head span { font-size: var(--h-t-meta); color: var(--fg-muted); }
+  .reg__head p { font-size: var(--h-t-meta); color: var(--fg-muted); }
+  .spec-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--h-s-4); align-items: center; }
+  .spec-row > .h-meta { align-self: start; padding-top: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--h-s-3); align-items: center; }
+  .w260 { max-width: 280px; }
+  .capture { position: relative; width: 100%; max-width: 280px; border-radius: 10px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); padding: 14px; }
+  .capture i { display: block; height: 7px; border-radius: 3px; background: var(--line); margin: 7px 0; } .capture i.h { height: 12px; width: 70%; background: var(--line-strong); margin-top: 0; }
+  .h-card.mini { padding: 16px 18px; max-width: 280px; box-shadow: 0 0 0 1px var(--line); gap: 2px; } .h-card.mini b { font-size: 17px; }
+  @media (max-width: 1000px) { .regs, .files, .sw { grid-template-columns: 1fr; } .ramp > div, .spec-row { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="h-mark" viewBox="0 0 24 24"><g stroke="var(--mk-line, none)" stroke-width="1" stroke-linejoin="round"><path d="M12 2 22 7.5 12 13 2 7.5Z" fill="#59EDED"/><path d="M2 7.5 12 13v9L2 16.5Z" fill="#1A3F7A"/><path d="M22 7.5 12 13v9l10-5.5Z" fill="#00225A"/></g></symbol>
+</defs></svg>
+
+<header class="h-header h-light">
+  <div class="h-wrap h-header__in">
+    <a class="h-brand" href="#"><svg class="h-mark" width="24" height="24"><use href="#h-mark"/></svg>House UI kit</a>
+    <nav class="h-nav" aria-label="Kit"><a href="#files">Files</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#components">Components</a></nav>
+    <div class="h-header__end"><a class="h-btn h-btn--primary h-btn--lg" href="examples/landing.html">Example landing <span class="h-arrow" aria-hidden="true">→</span></a></div>
+  </div>
+</header>
+
+<main>
+  <section class="h-paper h-stage h-motif doc-top"><div class="h-wrap">
+    <p class="h-kicker">Draft 2 · 11 November 2026</p>
+    <h1 class="h-display h-stack" style="margin-top: var(--h-s-4)"><b>One kit,</b> <span>every B2B page.</span></h1>
+    <p class="h-lede">Tokens, components, the hero and the motion, in four files with no build step. Pages set a register on a surface (light, paper, field or dark) and every component inside follows it.</p>
+    <div class="h-btns" style="margin-top: var(--h-s-6)"><a class="h-btn h-btn--primary h-btn--xl" href="examples/landing.html" data-attention>See the example landing <span class="h-arrow" aria-hidden="true">→</span></a><a class="h-btn h-btn--secondary h-btn--xl" href="#components">Browse components</a></div>
+  </div></section>
+
+  <section class="doc-sec" id="files"><div class="h-wrap">
+    <h2 class="h-h2"><b>Files.</b> <span>Copy the folder, link four files.</span></h2>
+    <div class="files">
+      <div><code>tokens.css</code><p>Palette, type and space scales, and the four registers that components read.</p></div>
+      <div><code>components.css</code><p>Every component, the hero and the demo window. Reads register tokens only.</p></div>
+      <div><code>kit.js</code><p>Header hairline, reveal on view, button label roll, pointer glow, scripted demos, tabs. Respects reduced motion.</p></div>
+      <div><code>fonts.css</code><p>Switzer 200 to 900 from Fontshare. Licence: use and self-host on your own sites; no modification.</p></div>
+    </div>
+<pre tabindex="0" aria-label="Usage example">&lt;html class="h-light"&gt;
+&lt;link rel="stylesheet" href="kit/fonts.css"&gt;
+&lt;link rel="stylesheet" href="kit/tokens.css"&gt;
+&lt;link rel="stylesheet" href="kit/components.css"&gt;
+&lt;script src="kit/kit.js" defer&gt;&lt;/script&gt;
+
+&lt;section class="h-section h-field"&gt;            &lt;!-- a register: every component inside follows it --&gt;
+  &lt;div class="h-wrap"&gt;
+    &lt;h2 class="h-h1"&gt;&lt;b&gt;The claim.&lt;/b&gt; &lt;span&gt;Its quieter continuation.&lt;/span&gt;&lt;/h2&gt;
+    &lt;a class="h-btn h-btn--primary" href="#"&gt;Act&lt;/a&gt;
+  &lt;/div&gt;
+&lt;/section&gt;</pre>
+  </div></section>
+
+  <section class="doc-sec" id="colour"><div class="h-wrap">
+    <h2 class="h-h2"><b>Colour.</b> <span>One pair, and the light it throws.</span></h2>
+    <p class="h-body">The dark is ink and action. The light means "this one": selected, current, highlighted, needs you. Red, amber and green appear only on status words. Every text pairing below passes WCAG AAA. The spectrum (cobalt, violet) is the light the glass block throws; The main CTA is cobalt (blue-600) with white text. Gradient D (cobalt, violet, a warm magenta edge) lights the button hover and the dark-stage field. Every other action is an outline (.h-btn--secondary) or quiet button: one filled colour per view. Full scales: <a class="h-link" href="colour-study.html">colour study</a>.</p>
+    <div class="sw">
+      <div><div class="chip" style="background:#00225A;color:#59EDED">#00225A</div><div class="cap"><b>Dark</b>Ink, action, fields. 15.3:1 on white.</div></div>
+      <div><div class="chip" style="background:#59EDED;color:#00225A">#59EDED</div><div class="cap"><b>Light</b>"This one". 10.7:1 with the dark, 14.8:1 on black.</div></div>
+      <div><div class="chip" style="background:#EDF4FD;color:#00225A">#EDF4FD</div><div class="cap"><b>Paper</b>The hero tone, sampled from the render.</div></div>
+      <div><div class="chip" style="background:#000;color:#59EDED">#000000</div><div class="cap"><b>Black</b>Your own tools.</div></div>
+      <div><div class="chip" style="background:#2346FF;color:#fff">#2346FF</div><div class="cap"><b>Cobalt (blue-600)</b>The main CTA. The print under the glass.</div></div>
+      <div><div class="chip" style="background:#6A3DFF;color:#fff">#6A3DFF</div><div class="cap"><b>Violet</b>Spectrum. Gradients and glows only.</div></div>
+      <div style="grid-column: span 2"><div class="chip" style="background:linear-gradient(90deg in oklab,#2346FF,#6A3DFF 50%,#F0529C 88%,#FFD1E6);color:#fff">Gradient D</div><div class="cap"><b>The spectrum in use</b>Flows across the primary button on hover; glows inside field and dark stages.</div></div>
+    </div>
+  </div></section>
+
+  <section class="doc-sec" id="type"><div class="h-wrap">
+    <h2 class="h-h2"><b>Type.</b> <span>Switzer, in two voices.</span></h2>
+    <p class="h-body">Black (800) carries the claim and Thin (200) its continuation, in one line. Body text is 16px, and nothing is ever smaller than 14px.</p>
+    <div class="ramp">
+      <div><code>.h-display · 52–128px</code><p class="h-display" style="font-size: clamp(40px,5vw,72px)"><b>Know what changed</b> <span>before.</span></p></div>
+      <div><code>.h-h1 · 42–96px</code><p class="h-h1" style="font-size: clamp(32px,4vw,56px)"><b>Send one URL.</b> <span>Get the report.</span></p></div>
+      <div><code>.h-h2 · 34–64px</code><p class="h-h2"><b>We look closely,</b> <span>so you don't.</span></p></div>
+      <div><code>.h-h3 · 26px</code><p class="h-h3">Against the source</p></div>
+      <div><code>.h-lede · 19–23px</code><p class="h-lede" style="max-width: none">We read every page of your brand sites every day.</p></div>
+      <div><code>body · 16px</code><p>Desktop and mobile, opted in and opted out, each with a timestamped copy.</p></div>
+      <div><code>.h-meta · 14px (floor)</code><p class="h-meta">Captured 4 Nov 2026, 09:12 ET</p></div>
+    </div>
+  </div></section>
+
+  <section class="doc-sec" id="components" style="padding-bottom: 0"><div class="h-wrap">
+    <h2 class="h-h2"><b>Components.</b> <span>The same markup in all four registers.</span></h2>
+    <p class="h-body">Nothing below is restyled per surface. Each block is the same HTML placed inside a different register class.</p>
+  </div>
+  <div class="regs" style="margin-top: var(--h-s-7)"><section class="reg h-light"><header class="reg__head"><b>Light</b> <span>.h-light</span><p>White. Prospect pages and reports.</p></header>
+  <div class="spec-row"><span class="h-meta">Main CTA</span><div class="row"><a class="h-btn h-btn--primary h-btn--xl" href="#">Request the review <span class="h-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a></div></div>
+  <div class="spec-row"><span class="h-meta">Buttons</span><div class="row"><a class="h-btn h-btn--primary" href="#">Book a walkthrough</a><a class="h-btn h-btn--secondary" href="#">Sample report</a><a class="h-btn h-btn--quiet" href="#">Sign in</a></div></div>
+  <div class="spec-row"><span class="h-meta">Small</span><div class="row"><a class="h-btn h-btn--primary h-btn--sm" href="#">Add to proof</a><a class="h-btn h-btn--secondary h-btn--sm" href="#">Dismiss</a></div></div>
+  <div class="spec-row"><span class="h-meta">Links</span><div style="display:grid;gap:10px"><p>Every finding is sourced. <a class="h-link" href="#">View page capture</a></p><p><a class="h-link-line" href="#">All reports</a></p></div></div>
+  <div class="spec-row"><span class="h-meta">Nav</span><nav class="h-nav" aria-label="Example" style="gap:22px"><a href="#" aria-current="page">Digest</a><a href="#">Reports</a><a href="#">Sites</a></nav></div>
+  <div class="spec-row"><span class="h-meta">Tabs</span><div class="h-tabs" role="tablist"><button class="h-tab" role="tab" aria-selected="true">Needs decision <span class="h-count">3</span></button><button class="h-tab" role="tab" aria-selected="false">All</button><button class="h-tab" role="tab" aria-selected="false">Resolved</button></div></div>
+  <div class="spec-row"><span class="h-meta">Status</span><div class="row"><span class="h-tag h-tag--bad">Blocked</span><span class="h-tag h-tag--warn">Review</span><span class="h-tag h-tag--ok">Clean</span><span class="h-tag">Draft</span></div></div>
+  <div class="spec-row"><span class="h-meta">Input</span><div class="h-field-row w260"><label class="h-label">Site to review</label><input class="h-input" placeholder="brand-site.com"><span class="h-help">One URL; we find the rest.</span></div></div>
+  <div class="spec-row"><span class="h-meta">Select</span><div class="w260"><select class="h-select" aria-label="Frequency"><option>Every night</option><option>Weekly</option></select></div></div>
+  <div class="spec-row"><span class="h-meta">Choices</span><div class="row"><label class="h-check"><input type="checkbox" checked> Include mobile</label><label class="h-switch"><input type="checkbox" checked> Daily digest</label></div></div>
+  <div class="spec-row"><span class="h-meta">Highlight</span><p>Clinically proven relief <span class="h-hl">in just 2 weeks</span></p></div>
+  <div class="spec-row"><span class="h-meta">Table</span><div class="h-table-wrap" tabindex="0" role="region" aria-label="Findings"><table class="h-table"><thead><tr><th><span class="h-sr">Marker</span></th><th>Finding</th><th>State</th><th class="r">Age</th></tr></thead><tbody><tr aria-selected="true"><td class="h-rowmark"><i></i></td><td>Efficacy claim not in label</td><td><span class="h-tag h-tag--bad">Blocked</span></td><td class="r">2 h</td></tr><tr><td class="h-rowmark"><i></i></td><td>Tag before consent</td><td><span class="h-tag h-tag--warn">Review</span></td><td class="r">5 h</td></tr></tbody></table></div></div>
+  <div class="spec-row"><span class="h-meta">Stat</span><div class="h-stat" style="max-width: 300px"><span class="h-stat__label">From a change to a finding, median</span><span class="h-stat__value">4.2<small>hours</small></span><div class="h-stat__cells" data-cells-of="20" data-cells-x="13"></div></div></div>
+  <div class="spec-row"><span class="h-meta">Steps</span><ol class="h-steps"><li class="is-done"><i></i>Capture</li><li class="is-now" aria-current="step"><i></i>Compare</li><li><i></i>Decide</li></ol></div>
+  <div class="spec-row"><span class="h-meta">Progress</span><div style="display:grid;gap:8px"><div class="h-progress" data-progress="14/24" role="progressbar" aria-valuemin="0" aria-valuemax="24" aria-valuenow="14" aria-label="Reading pages"></div><span class="h-meta">Reading pages · 15 of 24</span></div></div>
+  <div class="spec-row"><span class="h-meta">Loader</span><div class="row"><div class="h-loader" role="img" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>
+  <div class="spec-row"><span class="h-meta">Pages</span><div class="h-pages" aria-label="Pages"><button aria-label="Page 1"></button><button aria-label="Page 2" aria-current="true"></button><button aria-label="Page 3"></button><button aria-label="Page 4"></button></div></div>
+  <div class="spec-row"><span class="h-meta">Evidence</span><div class="capture"><i class="h"></i><i></i><i style="width:85%"></i><i style="width:60%"></i><button class="h-pin" style="left:62%;top:40px" aria-label="Finding 1: efficacy claim"><span>1 · Efficacy claim</span></button></div></div>
+  <div class="spec-row"><span class="h-meta">Link card</span><a class="h-card mini" href="#"><span class="h-card__cluster" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>brand-site.com</b><span class="h-meta">41 pages · 1 blocked</span></a></div>
+  <div class="spec-row"><span class="h-meta">Notice</span><p class="h-notice"><b>Saved.</b> The next run starts at 06:00 UTC.</p></div>
+  <div class="spec-row"><span class="h-meta">Mark</span><div class="row"><svg class="h-mark" width="48" height="48"><use href="#h-mark"/></svg><span class="h-brand"><svg class="h-mark" width="24" height="24"><use href="#h-mark"/></svg>Northline</span></div></div>
+</section><section class="reg h-paper"><header class="reg__head"><b>Paper</b> <span>.h-paper</span><p>The hero tone. Matches the render.</p></header>
+  <div class="spec-row"><span class="h-meta">Main CTA</span><div class="row"><a class="h-btn h-btn--primary h-btn--xl" href="#">Request the review <span class="h-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a></div></div>
+  <div class="spec-row"><span class="h-meta">Buttons</span><div class="row"><a class="h-btn h-btn--primary" href="#">Book a walkthrough</a><a class="h-btn h-btn--secondary" href="#">Sample report</a><a class="h-btn h-btn--quiet" href="#">Sign in</a></div></div>
+  <div class="spec-row"><span class="h-meta">Small</span><div class="row"><a class="h-btn h-btn--primary h-btn--sm" href="#">Add to proof</a><a class="h-btn h-btn--secondary h-btn--sm" href="#">Dismiss</a></div></div>
+  <div class="spec-row"><span class="h-meta">Links</span><div style="display:grid;gap:10px"><p>Every finding is sourced. <a class="h-link" href="#">View page capture</a></p><p><a class="h-link-line" href="#">All reports</a></p></div></div>
+  <div class="spec-row"><span class="h-meta">Nav</span><nav class="h-nav" aria-label="Example" style="gap:22px"><a href="#" aria-current="page">Digest</a><a href="#">Reports</a><a href="#">Sites</a></nav></div>
+  <div class="spec-row"><span class="h-meta">Tabs</span><div class="h-tabs" role="tablist"><button class="h-tab" role="tab" aria-selected="true">Needs decision <span class="h-count">3</span></button><button class="h-tab" role="tab" aria-selected="false">All</button><button class="h-tab" role="tab" aria-selected="false">Resolved</button></div></div>
+  <div class="spec-row"><span class="h-meta">Status</span><div class="row"><span class="h-tag h-tag--bad">Blocked</span><span class="h-tag h-tag--warn">Review</span><span class="h-tag h-tag--ok">Clean</span><span class="h-tag">Draft</span></div></div>
+  <div class="spec-row"><span class="h-meta">Input</span><div class="h-field-row w260"><label class="h-label">Site to review</label><input class="h-input" placeholder="brand-site.com"><span class="h-help">One URL; we find the rest.</span></div></div>
+  <div class="spec-row"><span class="h-meta">Select</span><div class="w260"><select class="h-select" aria-label="Frequency"><option>Every night</option><option>Weekly</option></select></div></div>
+  <div class="spec-row"><span class="h-meta">Choices</span><div class="row"><label class="h-check"><input type="checkbox" checked> Include mobile</label><label class="h-switch"><input type="checkbox" checked> Daily digest</label></div></div>
+  <div class="spec-row"><span class="h-meta">Highlight</span><p>Clinically proven relief <span class="h-hl">in just 2 weeks</span></p></div>
+  <div class="spec-row"><span class="h-meta">Table</span><div class="h-table-wrap" tabindex="0" role="region" aria-label="Findings"><table class="h-table"><thead><tr><th><span class="h-sr">Marker</span></th><th>Finding</th><th>State</th><th class="r">Age</th></tr></thead><tbody><tr aria-selected="true"><td class="h-rowmark"><i></i></td><td>Efficacy claim not in label</td><td><span class="h-tag h-tag--bad">Blocked</span></td><td class="r">2 h</td></tr><tr><td class="h-rowmark"><i></i></td><td>Tag before consent</td><td><span class="h-tag h-tag--warn">Review</span></td><td class="r">5 h</td></tr></tbody></table></div></div>
+  <div class="spec-row"><span class="h-meta">Stat</span><div class="h-stat" style="max-width: 300px"><span class="h-stat__label">From a change to a finding, median</span><span class="h-stat__value">4.2<small>hours</small></span><div class="h-stat__cells" data-cells-of="20" data-cells-x="13"></div></div></div>
+  <div class="spec-row"><span class="h-meta">Steps</span><ol class="h-steps"><li class="is-done"><i></i>Capture</li><li class="is-now" aria-current="step"><i></i>Compare</li><li><i></i>Decide</li></ol></div>
+  <div class="spec-row"><span class="h-meta">Progress</span><div style="display:grid;gap:8px"><div class="h-progress" data-progress="14/24" role="progressbar" aria-valuemin="0" aria-valuemax="24" aria-valuenow="14" aria-label="Reading pages"></div><span class="h-meta">Reading pages · 15 of 24</span></div></div>
+  <div class="spec-row"><span class="h-meta">Loader</span><div class="row"><div class="h-loader" role="img" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>
+  <div class="spec-row"><span class="h-meta">Pages</span><div class="h-pages" aria-label="Pages"><button aria-label="Page 1"></button><button aria-label="Page 2" aria-current="true"></button><button aria-label="Page 3"></button><button aria-label="Page 4"></button></div></div>
+  <div class="spec-row"><span class="h-meta">Evidence</span><div class="capture"><i class="h"></i><i></i><i style="width:85%"></i><i style="width:60%"></i><button class="h-pin" style="left:62%;top:40px" aria-label="Finding 1: efficacy claim"><span>1 · Efficacy claim</span></button></div></div>
+  <div class="spec-row"><span class="h-meta">Link card</span><a class="h-card mini" href="#"><span class="h-card__cluster" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>brand-site.com</b><span class="h-meta">41 pages · 1 blocked</span></a></div>
+  <div class="spec-row"><span class="h-meta">Notice</span><p class="h-notice"><b>Saved.</b> The next run starts at 06:00 UTC.</p></div>
+  <div class="spec-row"><span class="h-meta">Mark</span><div class="row"><svg class="h-mark" width="48" height="48"><use href="#h-mark"/></svg><span class="h-brand"><svg class="h-mark" width="24" height="24"><use href="#h-mark"/></svg>Northline</span></div></div>
+</section><section class="reg h-field"><header class="reg__head"><b>Field</b> <span>.h-field</span><p>The dark as a full-width section.</p></header>
+  <div class="spec-row"><span class="h-meta">Main CTA</span><div class="row"><a class="h-btn h-btn--primary h-btn--xl" href="#">Request the review <span class="h-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a></div></div>
+  <div class="spec-row"><span class="h-meta">Buttons</span><div class="row"><a class="h-btn h-btn--primary" href="#">Book a walkthrough</a><a class="h-btn h-btn--secondary" href="#">Sample report</a><a class="h-btn h-btn--quiet" href="#">Sign in</a></div></div>
+  <div class="spec-row"><span class="h-meta">Small</span><div class="row"><a class="h-btn h-btn--primary h-btn--sm" href="#">Add to proof</a><a class="h-btn h-btn--secondary h-btn--sm" href="#">Dismiss</a></div></div>
+  <div class="spec-row"><span class="h-meta">Links</span><div style="display:grid;gap:10px"><p>Every finding is sourced. <a class="h-link" href="#">View page capture</a></p><p><a class="h-link-line" href="#">All reports</a></p></div></div>
+  <div class="spec-row"><span class="h-meta">Nav</span><nav class="h-nav" aria-label="Example" style="gap:22px"><a href="#" aria-current="page">Digest</a><a href="#">Reports</a><a href="#">Sites</a></nav></div>
+  <div class="spec-row"><span class="h-meta">Tabs</span><div class="h-tabs" role="tablist"><button class="h-tab" role="tab" aria-selected="true">Needs decision <span class="h-count">3</span></button><button class="h-tab" role="tab" aria-selected="false">All</button><button class="h-tab" role="tab" aria-selected="false">Resolved</button></div></div>
+  <div class="spec-row"><span class="h-meta">Status</span><div class="row"><span class="h-tag h-tag--bad">Blocked</span><span class="h-tag h-tag--warn">Review</span><span class="h-tag h-tag--ok">Clean</span><span class="h-tag">Draft</span></div></div>
+  <div class="spec-row"><span class="h-meta">Input</span><div class="h-field-row w260"><label class="h-label">Site to review</label><input class="h-input" placeholder="brand-site.com"><span class="h-help">One URL; we find the rest.</span></div></div>
+  <div class="spec-row"><span class="h-meta">Select</span><div class="w260"><select class="h-select" aria-label="Frequency"><option>Every night</option><option>Weekly</option></select></div></div>
+  <div class="spec-row"><span class="h-meta">Choices</span><div class="row"><label class="h-check"><input type="checkbox" checked> Include mobile</label><label class="h-switch"><input type="checkbox" checked> Daily digest</label></div></div>
+  <div class="spec-row"><span class="h-meta">Highlight</span><p>Clinically proven relief <span class="h-hl">in just 2 weeks</span></p></div>
+  <div class="spec-row"><span class="h-meta">Table</span><div class="h-table-wrap" tabindex="0" role="region" aria-label="Findings"><table class="h-table"><thead><tr><th><span class="h-sr">Marker</span></th><th>Finding</th><th>State</th><th class="r">Age</th></tr></thead><tbody><tr aria-selected="true"><td class="h-rowmark"><i></i></td><td>Efficacy claim not in label</td><td><span class="h-tag h-tag--bad">Blocked</span></td><td class="r">2 h</td></tr><tr><td class="h-rowmark"><i></i></td><td>Tag before consent</td><td><span class="h-tag h-tag--warn">Review</span></td><td class="r">5 h</td></tr></tbody></table></div></div>
+  <div class="spec-row"><span class="h-meta">Stat</span><div class="h-stat" style="max-width: 300px"><span class="h-stat__label">From a change to a finding, median</span><span class="h-stat__value">4.2<small>hours</small></span><div class="h-stat__cells" data-cells-of="20" data-cells-x="13"></div></div></div>
+  <div class="spec-row"><span class="h-meta">Steps</span><ol class="h-steps"><li class="is-done"><i></i>Capture</li><li class="is-now" aria-current="step"><i></i>Compare</li><li><i></i>Decide</li></ol></div>
+  <div class="spec-row"><span class="h-meta">Progress</span><div style="display:grid;gap:8px"><div class="h-progress" data-progress="14/24" role="progressbar" aria-valuemin="0" aria-valuemax="24" aria-valuenow="14" aria-label="Reading pages"></div><span class="h-meta">Reading pages · 15 of 24</span></div></div>
+  <div class="spec-row"><span class="h-meta">Loader</span><div class="row"><div class="h-loader" role="img" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>
+  <div class="spec-row"><span class="h-meta">Pages</span><div class="h-pages" aria-label="Pages"><button aria-label="Page 1"></button><button aria-label="Page 2" aria-current="true"></button><button aria-label="Page 3"></button><button aria-label="Page 4"></button></div></div>
+  <div class="spec-row"><span class="h-meta">Evidence</span><div class="capture"><i class="h"></i><i></i><i style="width:85%"></i><i style="width:60%"></i><button class="h-pin" style="left:62%;top:40px" aria-label="Finding 1: efficacy claim"><span>1 · Efficacy claim</span></button></div></div>
+  <div class="spec-row"><span class="h-meta">Link card</span><a class="h-card mini" href="#"><span class="h-card__cluster" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>brand-site.com</b><span class="h-meta">41 pages · 1 blocked</span></a></div>
+  <div class="spec-row"><span class="h-meta">Notice</span><p class="h-notice"><b>Saved.</b> The next run starts at 06:00 UTC.</p></div>
+  <div class="spec-row"><span class="h-meta">Mark</span><div class="row"><svg class="h-mark" width="48" height="48"><use href="#h-mark"/></svg><span class="h-brand"><svg class="h-mark" width="24" height="24"><use href="#h-mark"/></svg>Northline</span></div></div>
+</section><section class="reg h-dark"><header class="reg__head"><b>Dark</b> <span>.h-dark</span><p>Black. Your own tools.</p></header>
+  <div class="spec-row"><span class="h-meta">Main CTA</span><div class="row"><a class="h-btn h-btn--primary h-btn--xl" href="#">Request the review <span class="h-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a></div></div>
+  <div class="spec-row"><span class="h-meta">Buttons</span><div class="row"><a class="h-btn h-btn--primary" href="#">Book a walkthrough</a><a class="h-btn h-btn--secondary" href="#">Sample report</a><a class="h-btn h-btn--quiet" href="#">Sign in</a></div></div>
+  <div class="spec-row"><span class="h-meta">Small</span><div class="row"><a class="h-btn h-btn--primary h-btn--sm" href="#">Add to proof</a><a class="h-btn h-btn--secondary h-btn--sm" href="#">Dismiss</a></div></div>
+  <div class="spec-row"><span class="h-meta">Links</span><div style="display:grid;gap:10px"><p>Every finding is sourced. <a class="h-link" href="#">View page capture</a></p><p><a class="h-link-line" href="#">All reports</a></p></div></div>
+  <div class="spec-row"><span class="h-meta">Nav</span><nav class="h-nav" aria-label="Example" style="gap:22px"><a href="#" aria-current="page">Digest</a><a href="#">Reports</a><a href="#">Sites</a></nav></div>
+  <div class="spec-row"><span class="h-meta">Tabs</span><div class="h-tabs" role="tablist"><button class="h-tab" role="tab" aria-selected="true">Needs decision <span class="h-count">3</span></button><button class="h-tab" role="tab" aria-selected="false">All</button><button class="h-tab" role="tab" aria-selected="false">Resolved</button></div></div>
+  <div class="spec-row"><span class="h-meta">Status</span><div class="row"><span class="h-tag h-tag--bad">Blocked</span><span class="h-tag h-tag--warn">Review</span><span class="h-tag h-tag--ok">Clean</span><span class="h-tag">Draft</span></div></div>
+  <div class="spec-row"><span class="h-meta">Input</span><div class="h-field-row w260"><label class="h-label">Site to review</label><input class="h-input" placeholder="brand-site.com"><span class="h-help">One URL; we find the rest.</span></div></div>
+  <div class="spec-row"><span class="h-meta">Select</span><div class="w260"><select class="h-select" aria-label="Frequency"><option>Every night</option><option>Weekly</option></select></div></div>
+  <div class="spec-row"><span class="h-meta">Choices</span><div class="row"><label class="h-check"><input type="checkbox" checked> Include mobile</label><label class="h-switch"><input type="checkbox" checked> Daily digest</label></div></div>
+  <div class="spec-row"><span class="h-meta">Highlight</span><p>Clinically proven relief <span class="h-hl">in just 2 weeks</span></p></div>
+  <div class="spec-row"><span class="h-meta">Table</span><div class="h-table-wrap" tabindex="0" role="region" aria-label="Findings"><table class="h-table"><thead><tr><th><span class="h-sr">Marker</span></th><th>Finding</th><th>State</th><th class="r">Age</th></tr></thead><tbody><tr aria-selected="true"><td class="h-rowmark"><i></i></td><td>Efficacy claim not in label</td><td><span class="h-tag h-tag--bad">Blocked</span></td><td class="r">2 h</td></tr><tr><td class="h-rowmark"><i></i></td><td>Tag before consent</td><td><span class="h-tag h-tag--warn">Review</span></td><td class="r">5 h</td></tr></tbody></table></div></div>
+  <div class="spec-row"><span class="h-meta">Stat</span><div class="h-stat" style="max-width: 300px"><span class="h-stat__label">From a change to a finding, median</span><span class="h-stat__value">4.2<small>hours</small></span><div class="h-stat__cells" data-cells-of="20" data-cells-x="13"></div></div></div>
+  <div class="spec-row"><span class="h-meta">Steps</span><ol class="h-steps"><li class="is-done"><i></i>Capture</li><li class="is-now" aria-current="step"><i></i>Compare</li><li><i></i>Decide</li></ol></div>
+  <div class="spec-row"><span class="h-meta">Progress</span><div style="display:grid;gap:8px"><div class="h-progress" data-progress="14/24" role="progressbar" aria-valuemin="0" aria-valuemax="24" aria-valuenow="14" aria-label="Reading pages"></div><span class="h-meta">Reading pages · 15 of 24</span></div></div>
+  <div class="spec-row"><span class="h-meta">Loader</span><div class="row"><div class="h-loader" role="img" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>
+  <div class="spec-row"><span class="h-meta">Pages</span><div class="h-pages" aria-label="Pages"><button aria-label="Page 1"></button><button aria-label="Page 2" aria-current="true"></button><button aria-label="Page 3"></button><button aria-label="Page 4"></button></div></div>
+  <div class="spec-row"><span class="h-meta">Evidence</span><div class="capture"><i class="h"></i><i></i><i style="width:85%"></i><i style="width:60%"></i><button class="h-pin" style="left:62%;top:40px" aria-label="Finding 1: efficacy claim"><span>1 · Efficacy claim</span></button></div></div>
+  <div class="spec-row"><span class="h-meta">Link card</span><a class="h-card mini" href="#"><span class="h-card__cluster" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>brand-site.com</b><span class="h-meta">41 pages · 1 blocked</span></a></div>
+  <div class="spec-row"><span class="h-meta">Notice</span><p class="h-notice"><b>Saved.</b> The next run starts at 06:00 UTC.</p></div>
+  <div class="spec-row"><span class="h-meta">Mark</span><div class="row"><svg class="h-mark" width="48" height="48"><use href="#h-mark"/></svg><span class="h-brand"><svg class="h-mark" width="24" height="24"><use href="#h-mark"/></svg>Northline</span></div></div>
+</section></div>
+  </section>
+</main>
+
+
+
+<footer class="h-footer h-dark h-stage h-stage--gap" style="padding: 40px 0"><div class="h-wrap"><div class="h-footer__base" style="margin-top: 0; border-top: 0; padding-top: 0"><span>House UI kit, draft 2</span><span>~/playbook-runs/house-ui/kit</span></div></div></footer>
+</body>
+</html>

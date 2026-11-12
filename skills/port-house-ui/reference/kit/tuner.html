@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en" class="h-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Effect tuner · house kit</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<script src="kit.js" defer></script>
+<script src="effects.js" defer></script>
+<script src="cells.js" defer></script>
+<style>
+  /* Tuner layout only: a live preview on the left, its controls on the right. Values persist in this browser. */
+  body { background: #000; }
+  .t-top { padding-block: 40px 8px; }
+  .t-top p { color: var(--fg-muted); margin-top: 8px; max-width: 70ch; }
+  .t-sec { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; padding: 24px var(--h-gutter-wide) 40px; align-items: start; }
+  .t-sec h2 { font-size: 22px; font-weight: 800; grid-column: 1 / -1; }
+  .t-stage { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--h-r-lg); min-height: 560px; }
+  .t-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .t-stage .art { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .t-stage .art img { position: absolute; width: 1180px; max-width: none; right: -40px; bottom: -170px;
+    -webkit-mask-image: radial-gradient(ellipse 30% 40% at 74% 54%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 30% 40% at 74% 54%, #000 55%, transparent 100%); }
+  .t-stage .copy { position: relative; z-index: 2; padding: 64px 56px; pointer-events: none; }
+  .t-stage .copy .h-display { font-size: clamp(44px, 5vw, 96px); }
+  .t-stage .copy .h-lede { margin-top: 24px; }
+  .t-cells { display: grid; gap: 28px; padding: 48px 56px; align-content: start; min-height: 0; }
+  .t-cells > div { padding: 28px; border-radius: var(--h-r-md); }
+  .t-cells .h-meta { margin-bottom: 14px; }
+  .t-panel { position: sticky; top: 16px; background: #0B1220; border: 1px solid #2A3550; border-radius: var(--h-r-md); padding: 16px 18px; max-height: calc(100vh - 32px); overflow: auto; }
+  .t-panel h3 { font-size: 15px; font-weight: 700; color: var(--fg-muted); margin: 14px 0 6px; }
+  .t-panel h3:first-child { margin-top: 0; }
+  .t-row { display: grid; grid-template-columns: 1fr 64px; gap: 4px 10px; align-items: center; margin: 8px 0; }
+  .t-row label { font-size: 14px; }
+  .t-row output { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; color: var(--h-c-light); }
+  .t-row input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: #59EDED; }
+  .t-row input[type=color] { width: 64px; height: 28px; border: 1px solid #4A5878; border-radius: 6px; background: none; }
+  .t-row input[type=checkbox] { width: 20px; height: 20px; accent-color: #59EDED; justify-self: end; }
+  .t-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .t-panel textarea { width: 100%; height: 120px; margin-top: 10px; background: #000; color: #E6ECF7; border: 1px solid #2A3550; border-radius: 8px; padding: 8px; font: 14px/1.4 ui-monospace, monospace; }
+  @media (max-width: 1000px) { .t-sec { grid-template-columns: 1fr; } .t-panel { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="h-wrap h-wrap--wide t-top">
+    <h1 class="h-h2"><b>Effect tuner.</b> <span>Move the cursor over the previews.</span></h1>
+    <p>Each slider changes the preview live. Values are kept in this browser. "Copy settings" puts the JSON on the clipboard; paste it to me and I apply it to the kit.</p>
+  </div>
+
+  <section class="t-sec" id="hero">
+    <h2>1 · Hero halftone</h2>
+    <div class="t-stage h-light h-paper">
+      <canvas data-fx="halftone" aria-hidden="true"></canvas>
+      <div class="art" aria-hidden="true"><img src="assets/hero.jpg" alt=""></div>
+      <div class="copy"><p class="h-display h-stack"><b>Know what changed</b> <span>before your customer does.</span></p>
+        <p class="h-lede">We read every page of your brand sites every day and send you the few findings that need a decision.</p></div>
+    </div>
+    <div class="t-panel" data-panel="hero" aria-label="Hero halftone settings"></div>
+  </section>
+
+  <section class="t-sec" id="cells">
+    <h2>2 · Cell row</h2>
+    <div class="t-stage t-cells h-light h-paper">
+      <div class="h-light h-paper"><p class="h-meta">Hero proof size, on paper</p><div data-cell-row data-cells-params='{"n":41,"cols":41,"lit":27,"cell":8,"gap":4}' role="img" aria-label="41 brand sites, one needs a decision"></div></div>
+      <div class="h-light"><p class="h-meta">Digest size, on white</p><div data-cell-row data-cells-params='{"n":41,"cols":41,"lit":6,"cell":11,"gap":4}' role="img" aria-label="41 pages, one blocked"></div></div>
+      <div class="h-dark"><p class="h-meta">A wall, on black</p><div data-cell-row data-cells-params='{"n":96,"cols":16,"lit":53,"cell":22,"gap":7}' role="img" aria-label="96 pages, one lit"></div></div>
+    </div>
+    <div class="t-panel" data-panel="cells" aria-label="Cell row settings"></div>
+  </section>
+</main>
+
+<script>
+  // Control schemas: [key, label, min, max, step] or [key, label, 'color'] or [key, label, 'bool'] or a heading string.
+  const SCHEMA = {
+    hero: ['Grid',
+      ['cell', 'Cell size (px)', 6, 32, 1], ['baseAlpha', 'Resting strength (top left)', 0, .4, .01], ['minSize', 'Resting square size', .05, .9, .01],
+      'Cursor reach',
+      ['sigma', 'Reach (sigma, px)', 60, 600, 5], ['follow', 'Follow speed', .5, 15, .1], ['fade', 'Fade in/out speed', .3, 8, .1],
+      'Blue squares',
+      ['maxSize', 'Size at the cursor', .1, 1, .01], ['maxAlpha', 'Strength at the cursor', 0, 1, .01], ['rot', 'Turn at the centre (deg)', -180, 180, 1], ['swirl', 'Swirl on the ring (deg)', -180, 180, 1],
+      'Cyan squares',
+      ['cyanShare', 'Share of squares that are cyan', 0, .6, .01], ['cyanMaxSize', 'Size at the cursor', .1, 1, .01], ['cyanAlpha', 'Strength at the cursor', 0, 1, .01],
+      ['cyanRot', 'Turn at the centre (deg)', -180, 180, 1], ['cyanSwirl', 'Swirl on the ring (deg)', -180, 180, 1],
+      'Colours',
+      ['ink', 'Resting ink', 'color'], ['hot', 'Blue at the cursor', 'color'], ['cyan', 'Cyan', 'color']],
+    cells: ['Row',
+      ['size', 'Size (multiplier)', .5, 2.5, .05], ['radius', 'Corner radius (share of size)', 0, .5, .01],
+      ['restAlpha', 'Resting strength', .1, 1, .01], ['litRing', 'Ring around the lit square', 'bool'],
+      'Resting colour',
+      ['restMode', 'Mode', 'select', ['flat', 'tints']], ['rest', 'Flat: colour', 'color'],
+      ['tintA', 'Tints: lightest', 'color'], ['tintB', 'Tints: darkest', 'color'], ['tintSpread', 'Tints: spread', 0, 1, .01],
+      'Near the cursor',
+      ['hoverColor', 'Colour near the cursor', 'color'], ['colourGain', 'How fast colour switches', .2, 5, .1],
+      ['litColor', 'Lit (cyan)', 'color'], ['litAtRest', 'Lit square is cyan at rest', 'bool'],
+      'Hover',
+      ['reach', 'Reach (sigma, in squares)', .5, 15, .1], ['scale', 'Scale at the cursor', 1, 4, .05], ['twirl', 'Turn at the centre (deg)', -360, 360, 1], ['ringTwirl', 'Swirl on the ring (deg)', -360, 360, 1],
+      ['follow', 'Follow speed', .5, 25, .5], ['fade', 'Fade in/out speed', .5, 15, .5],
+      'Entrance',
+      ['sweep', 'Sweep in when seen', 'bool'], ['sweepStep', 'Sweep delay per column (ms)', 0, 80, 1]],
+  };
+  const KEEP = { cells: ['n', 'cols', 'lit', 'cell', 'gap'] };   // per-instance values the cell controls never override
+
+  addEventListener('load', () => {
+    const targets = {
+      hero: () => [document.querySelector('#hero canvas').__fx].filter(Boolean),
+      cells: () => [...document.querySelectorAll('[data-cell-row]')].map((e) => e.__cells).filter(Boolean),
+    };
+    for (const [name, schema] of Object.entries(SCHEMA)) {
+      const panel = document.querySelector(`[data-panel="${name}"]`), list = targets[name]();
+      if (!list.length) { panel.textContent = 'This effect did not start (no WebGL?).'; continue; }
+      const defaults = Object.assign({}, list[0].params);
+      let saved = {}; try { saved = JSON.parse(localStorage.getItem('h-tune2-' + name) || '{}'); } catch {}
+      const vals = Object.assign({}, defaults, saved);
+      const push = (rebuild) => {
+        for (const t of targets[name]()) {
+          for (const k in vals) if (!(KEEP[name] || []).includes(k)) t.params[k] = vals[k];
+          if (rebuild && t.rebuild) t.rebuild(); t.kick && t.kick();
+        }
+        try { localStorage.setItem('h-tune2-' + name, JSON.stringify(vals)); } catch {}
+        ta.value = JSON.stringify(Object.fromEntries(Object.entries(vals).filter(([k]) => !(KEEP[name] || []).includes(k))));
+      };
+      let html = '';
+      for (const item of schema) {
+        if (typeof item === 'string') { html += `<h3>${item}</h3>`; continue; }
+        const [k, label, a, b, step] = item, id = `${name}-${k}`;
+        if (a === 'color') html += `<div class="t-row"><label for="${id}">${label}</label><input type="color" id="${id}" data-k="${k}"></div>`;
+        else if (a === 'select') html += `<div class="t-row"><label for="${id}">${label}</label><select class="h-select" id="${id}" data-k="${k}" style="height:32px">${b.map((o) => `<option>${o}</option>`).join('')}</select></div>`;
+        else if (a === 'bool') html += `<div class="t-row"><label for="${id}">${label}</label><input type="checkbox" id="${id}" data-k="${k}"></div>`;
+        else html += `<div class="t-row"><label for="${id}">${label}</label><output for="${id}"></output><input type="range" id="${id}" data-k="${k}" min="${a}" max="${b}" step="${step}"></div>`;
+      }
+      html += `<div class="t-actions"><button class="h-btn h-btn--primary h-btn--sm" data-act="copy">Copy settings</button><button class="h-btn h-btn--secondary h-btn--sm" data-act="reset">Reset</button>${name === 'cells' ? '<button class="h-btn h-btn--secondary h-btn--sm" data-act="sweep">Replay sweep</button>' : ''}</div><textarea readonly aria-label="Settings JSON"></textarea>`;
+      panel.innerHTML = html;
+      const ta = panel.querySelector('textarea');
+      const sync = () => panel.querySelectorAll('[data-k]').forEach((inp) => {
+        const k = inp.dataset.k;
+        if (inp.type === 'checkbox') inp.checked = !!vals[k]; else inp.value = vals[k];
+        const o = inp.parentElement.querySelector('output'); if (o) o.textContent = (+vals[k]).toFixed(+inp.step < 1 ? 2 : 0);
+      });
+      panel.addEventListener('input', (e) => {
+        const inp = e.target, k = inp.dataset.k; if (!k) return;
+        vals[k] = inp.type === 'checkbox' ? inp.checked : inp.type === 'color' ? inp.value.toUpperCase() : inp.tagName === 'SELECT' ? inp.value : +inp.value;
+        const o = inp.parentElement.querySelector('output'); if (o) o.textContent = (+vals[k]).toFixed(+inp.step < 1 ? 2 : 0);
+        push(name === 'cells' && k === 'size');
+      });
+      panel.addEventListener('click', (e) => {
+        const act = e.target.closest('[data-act]')?.dataset.act;
+        if (act === 'copy') { ta.select(); navigator.clipboard?.writeText(ta.value); e.target.textContent = 'Copied'; setTimeout(() => (e.target.textContent = 'Copy settings'), 1200); }
+        if (act === 'reset') { Object.assign(vals, defaults); sync(); push(true); }
+        if (act === 'sweep') targets.cells().forEach((t) => t.sweep());
+      });
+      sync(); push(name === 'cells');
+    }
+  });
+</script>
+</body>
+</html>

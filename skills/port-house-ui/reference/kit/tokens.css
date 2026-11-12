@@ -1,0 +1,142 @@
+/* House UI tokens, draft 2 (locked 2026-11-11).
+   Two layers:
+   1. Raw tokens (--h-c-*, --h-t-*, --h-s-*): the palette and scales. Never used directly by components.
+   2. Register tokens (--fg, --bg, --action-*, --select-*...): what components read. A register class
+      (.h-light, .h-paper, .h-field, .h-dark) sets them, so the same component is correct on any surface.
+
+   The pair rule, encoded here: the dark (#00225A) is ink; the light (#59EDED) means "this one" (selected, current,
+   highlighted, needs you). The main CTA is cobalt (blue-600). Red/amber/green only on status words.
+   Spectrum (cobalt, violet, gradient D's warm magenta/pink edge) appears as light: button hover, glows, the dark-stage
+   field. The full contract is design.md.
+ */
+
+:root {
+  /* palette */
+  --h-c-dark: #00225A;      /* ink and action. 15.3:1 on white */
+  --h-c-dark-2: #0B2E6B;    /* hover/raised on dark fields */
+  --h-c-dark-side: #1A3F7A; /* cube mark left face */
+  --h-c-light: #59EDED;     /* "this one". 14.8:1 on black, 10.7:1 with the dark */
+  --h-c-light-wash: #D5FAFA;/* selection wash on light surfaces; dark text on it 13.7:1 */
+  --h-c-white: #FFFFFF;
+  --h-c-ice: #EDF4FD;       /* page tone, sampled from the hero render's paper */
+  --h-c-ice-2: #E3EBF6;
+  --h-c-black: #000000;
+  --h-c-ink-2: #1B3360;     /* lede text on light. 11.2:1 */
+  --h-c-muted: #3D4F73;     /* secondary text on light. 7.4:1 on ice */
+  --h-c-line: #D2DBEA; --h-c-line-strong: #9AA9C4;
+  --h-c-d-surface: #0B1220; --h-c-d-raised: #13203A; --h-c-d-line: #2A3550;
+  --h-c-d-muted: #A3AEC4;   /* secondary text on black. 9.4:1 */
+  --h-c-f-muted: #B7C6E4;   /* secondary text on the dark field. 8.9:1 */
+  --h-c-bad: #C21F3A; --h-c-bad-wash: #FBE3E7;
+  --h-c-warn: #8A5A00; --h-c-warn-wash: #FCEFD6;
+  --h-c-ok: #0B7A5C; --h-c-ok-wash: #DAF3EA;
+  /* tint scales (tools/scales.py, OKLCH): blue is the primary (600 = cobalt, 950 = the dark), cyan the accent (300 = the light) */
+--h-blue-50: #F2F6FE; --h-blue-100: #E1EBFE; --h-blue-200: #C4D7FF; --h-blue-300: #9BBAFF; --h-blue-400: #6793FE; --h-blue-500: #3E6DFE; --h-blue-600: #2346FF; --h-blue-700: #1138D5; --h-blue-800: #0031A6; --h-blue-900: #012A7A; --h-blue-950: #00225A;
+  --h-cyan-50: #ECFFFE; --h-cyan-100: #D1FDFC; --h-cyan-200: #9BF7F6; --h-cyan-300: #59EDED; --h-cyan-400: #30D7D7; --h-cyan-500: #16BBBC; --h-cyan-600: #0B9D9D; --h-cyan-700: #017F7F; --h-cyan-800: #036262; --h-cyan-900: #034A4A; --h-cyan-950: #023536;
+  /* spectrum: light only (gradients, glows). Cobalt is the print under the glass in the hero render. */
+  --h-c-cobalt: #2346FF; --h-c-violet: #6A3DFF; --h-c-periwinkle: #8BA6FF; --h-c-lavender: #B9A6FF;
+  --h-c-d-bad: #FF7A8A; --h-c-d-warn: #FFC453; --h-c-d-ok: #4FE0A8;
+
+  /* type: Switzer. Display voices: Black (800) for the claim, Thin (200) for its continuation. */
+  --h-font: "Switzer", ui-sans-serif, system-ui, sans-serif;
+  --h-t-display: clamp(52px, 6.4vw, 136px);   /* hero, one per page */
+  --h-t-h1: clamp(42px, 5.8vw, 96px);         /* section openers, CTA */
+  --h-t-h2: clamp(34px, 4.2vw, 64px);
+  --h-t-h3: 26px;
+  --h-t-h4: 20px;
+  --h-t-lede: clamp(19px, 1.6vw, 23px);
+  --h-t-body: 16px;
+  --h-t-small: 15px;
+  --h-t-meta: 14px;                           /* floor: nothing smaller, ever */
+  --h-t-stat: clamp(56px, 7vw, 120px);
+  --h-lh-tight: 1.0; --h-lh-head: 1.12; --h-lh-body: 1.55;
+  --h-track-display: -0.025em; --h-track-head: -0.015em;
+
+  /* space: 4px base */
+  --h-s-1: 4px; --h-s-2: 8px; --h-s-3: 12px; --h-s-4: 16px; --h-s-5: 24px; --h-s-6: 32px;
+  --h-s-7: 48px; --h-s-8: 64px; --h-s-9: 96px; --h-s-10: 136px;
+  --h-section: clamp(80px, 10vw, 144px);     /* vertical padding of a page section */
+  --h-wrap: 1360px; --h-gutter: clamp(16px, 3.4vw, 48px);
+  /* wide: header, hero and footer use the whole screen (full bleed with a gutter), body sections stay at --h-wrap */
+  --h-wrap-wide: 2400px; --h-gutter-wide: clamp(16px, 4.6vw, 112px);
+  --h-stage-inset: clamp(8px, 1.3vw, 28px);  /* stages: sections drawn as inset panels */
+  --h-header-h: clamp(72px, 4.4vw, 96px); --h-nav-size: clamp(16px, 1vw, 20px); --h-brand-size: clamp(21px, 1.3vw, 27px);
+
+  /* shape and motion */
+  --h-radius: 10px;                           /* inputs, tags, small surfaces */
+  --h-r-ctl: 999px;                           /* buttons, tabs, switches: pills */
+  --h-r-md: 16px;                             /* cards, windows, notices */
+  --h-r-lg: 28px;                             /* stages, large media */
+  --h-ctl-h: 44px; --h-ctl-h-sm: 36px; --h-ctl-h-lg: 52px; --h-ctl-h-xl: clamp(60px, 3.3vw, 72px);
+  --h-ease: cubic-bezier(.2, .8, .2, 1);
+  --h-ease-out: cubic-bezier(.16, 1, .3, 1);    /* long, soft tail: hovers on large surfaces */
+  --h-fast: 120ms; --h-mid: 320ms; --h-slow: 600ms;
+}
+
+
+/* ---- registers: set once on a surface, components follow ---- */
+.h-light, :root {
+  --bg: var(--h-c-white); --bg-2: var(--h-c-ice); --surface: var(--h-c-white);
+  --fg: var(--h-c-dark); --fg-2: var(--h-c-ink-2); --fg-muted: var(--h-c-muted);
+  --line: var(--h-c-line); --line-strong: var(--h-c-line-strong);
+  --action-bg: var(--h-blue-600); --action-fg: #FFFFFF;   /* main CTA: cobalt, white 6.2:1 (AAA at the xl size) */
+  --select-bg: var(--h-c-light-wash); --select-fg: var(--h-c-dark); --select-edge: var(--h-c-dark);
+  --signal-bg: var(--h-c-light); --signal-fg: var(--h-c-dark);
+  --focus: var(--h-c-dark); --focus-halo: var(--h-c-light);
+  --bad: var(--h-c-bad); --bad-bg: var(--h-c-bad-wash);
+  --warn: var(--h-c-warn); --warn-bg: var(--h-c-warn-wash);
+  --ok: var(--h-c-ok); --ok-bg: var(--h-c-ok-wash);
+  --mark-line: none;
+  /* hover light: a periodic gradient (first stop = last) that flows across the primary button */
+  /* gradient D (chosen 2026-11-11): cobalt, violet, a warm magenta edge. White text >= 5.6:1 on every stop */
+  --action-grad: linear-gradient(90deg in oklab, #2346FF 0%, #4A41FF 16%, #6A3DFF 32%, #8F2FC4 44%, #B8237A 52%, #8F2FC4 60%, #6A3DFF 72%, #4A41FF 86%, #2346FF 100%);
+  --action-grad-fg: #FFFFFF;
+  --glow-a: var(--h-c-cobalt); --glow-b: var(--h-c-violet);
+  --motif-ink: color-mix(in srgb, var(--h-c-dark) 13%, transparent);
+  /* the cell pattern: rest, on (interaction), lit (the one). Lit cells get a darker-cyan edge on light surfaces */
+  --cell: var(--h-blue-500); --cell-on: var(--h-blue-600); --cell-lit: var(--h-c-light); --cell-lit-edge: var(--h-cyan-600);
+  --link-line: var(--h-blue-600);    /* hover underline of links and nav */
+  color-scheme: light;
+}
+.h-paper { /* light, on the page tone that matches the hero render */
+  --bg: var(--h-c-ice); --bg-2: var(--h-c-ice-2); --surface: var(--h-c-white);
+}
+.h-field { /* the dark blue as a full-width field */
+  --bg: var(--h-c-dark); --bg-2: var(--h-c-dark-2); --surface: var(--h-c-dark-2);
+  --fg: var(--h-c-white); --fg-2: var(--h-c-white); --fg-muted: var(--h-c-f-muted);
+  --line: #2B4A80; --line-strong: #5B76A8;
+  --action-bg: var(--h-c-light); --action-fg: var(--h-c-dark);   /* on navy the CTA stays cyan: cobalt barely separates */
+  --select-bg: #0F3A7A; --select-fg: var(--h-c-white); --select-edge: var(--h-c-light);
+  --signal-bg: var(--h-c-light); --signal-fg: var(--h-c-dark);
+  --focus: var(--h-c-light); --focus-halo: transparent;
+  --mark-line: var(--h-c-light);
+  --action-grad: linear-gradient(90deg in oklab, #59EDED 0%, #8BA6FF 22%, #B9A6FF 40%, #FFB3D6 52%, #B9A6FF 64%, #8BA6FF 80%, #59EDED 100%);
+  --action-grad-fg: var(--h-c-dark);         /* dark text >= 6.5:1 on every stop */
+  --glow-a: var(--h-c-cobalt); --glow-b: var(--h-c-violet);
+  --motif-ink: color-mix(in srgb, var(--h-c-light) 16%, transparent);
+  --cell: var(--h-blue-500); --cell-on: var(--h-blue-400); --cell-lit: var(--h-c-light); --cell-lit-edge: transparent;
+  --link-line: var(--h-c-light);
+  color-scheme: dark;
+}
+.h-dark { /* Luis-facing tools: black */
+  --bg: var(--h-c-black); --bg-2: var(--h-c-d-surface); --surface: var(--h-c-d-surface);
+  --fg: #F2F6FC; --fg-2: #F2F6FC; --fg-muted: var(--h-c-d-muted);
+  --line: var(--h-c-d-line); --line-strong: #4A5878;
+  --action-bg: var(--h-blue-600); --action-fg: #FFFFFF;
+  --select-bg: var(--h-c-d-raised); --select-fg: #FFFFFF; --select-edge: var(--h-c-light);
+  --signal-bg: var(--h-c-light); --signal-fg: var(--h-c-dark);
+  --focus: var(--h-c-light); --focus-halo: transparent;
+  --bad: var(--h-c-d-bad); --bad-bg: rgba(255,122,138,.14);
+  --warn: var(--h-c-d-warn); --warn-bg: rgba(255,196,83,.13);
+  --ok: var(--h-c-d-ok); --ok-bg: rgba(79,224,168,.12);
+  --mark-line: var(--h-c-light);
+  --action-grad: linear-gradient(90deg in oklab, #2346FF 0%, #4A41FF 16%, #6A3DFF 32%, #8F2FC4 44%, #B8237A 52%, #8F2FC4 60%, #6A3DFF 72%, #4A41FF 86%, #2346FF 100%);
+  --action-grad-fg: #FFFFFF;
+  --glow-a: var(--h-c-cobalt); --glow-b: var(--h-c-violet);
+  --motif-ink: color-mix(in srgb, var(--h-c-light) 16%, transparent);
+  --cell: var(--h-blue-500); --cell-on: var(--h-blue-400); --cell-lit: var(--h-c-light); --cell-lit-edge: transparent;
+  --link-line: var(--h-c-light);
+  color-scheme: dark;
+}
+.h-light, .h-paper, .h-field, .h-dark { background: var(--bg); color: var(--fg); }
+

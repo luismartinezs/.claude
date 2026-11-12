@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" class="h-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northline · example landing built from the house kit</title>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+<script src="../kit.js" defer></script>
+<script src="../effects.js" defer></script>
+<style>
+  /* Page-specific layout only. Everything visual comes from the kit. */
+  .split { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--h-s-8); align-items: center; }
+  .split__media { aspect-ratio: 5 / 4; overflow: hidden; border-radius: var(--h-r-md); }
+  .split__media img { width: 100%; height: 100%; object-fit: cover; }
+  .split ul { list-style: none; margin-top: var(--h-s-6); display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .split li { padding: var(--h-s-4) 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 28px 1fr; gap: var(--h-s-3); }
+  .split li .h-count { margin-top: 2px; }
+  .digest-head { display: flex; justify-content: space-between; font-size: var(--h-t-meta); color: var(--fg-muted); }
+  .digest-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--h-s-5); margin-top: var(--h-s-5); }
+  .evidence { background: var(--bg-2); padding: 18px; border-radius: var(--h-radius); }
+  .snip { background: var(--surface); margin-top: 10px; padding: 18px; border-radius: var(--h-radius); font-size: var(--h-t-small); color: var(--fg-2); }
+  .snip .h { font-size: 19px; font-weight: 700; color: var(--fg); line-height: 1.25; }
+  .fix { font-size: var(--h-t-small); margin-top: 12px; }
+  .fix del { color: var(--bad); text-decoration-thickness: 2px; } .fix ins { color: var(--ok); text-decoration: underline 2px; text-underline-offset: 3px; }
+  .demo-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--h-s-3); margin-top: var(--h-s-4); color: var(--fg-muted); font-size: var(--h-t-small); }
+  @media (max-width: 1000px) { .split, .digest-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="h-mark" viewBox="0 0 24 24"><g stroke="var(--mk-line, none)" stroke-width="1" stroke-linejoin="round"><path d="M12 2 22 7.5 12 13 2 7.5Z" fill="#59EDED"/><path d="M2 7.5 12 13v9L2 16.5Z" fill="#1A3F7A"/><path d="M22 7.5 12 13v9l10-5.5Z" fill="#00225A"/></g></symbol>
+</defs></svg>
+
+<header class="h-header h-light">
+  <div class="h-wrap h-wrap--wide h-header__in">
+    <a class="h-brand" href="#"><svg class="h-mark" width="24" height="24"><use href="#h-mark"/></svg>Northline</a>
+    <nav class="h-nav" aria-label="Main"><a href="#how">How it works</a><a href="#digest">The digest</a><a href="#report">Sample report</a><a href="#pricing">Pricing</a></nav>
+    <div class="h-header__end"><a class="h-btn h-btn--quiet h-btn--lg h-header__hide-sm" href="#">Sign in</a><a class="h-btn h-btn--primary h-btn--lg" href="#">Book a walkthrough</a><button class="h-burger" data-menu aria-controls="menu" aria-expanded="false" aria-label="Open menu"><span></span><span></span></button></div>
+  </div>
+</header>
+<div class="h-menu h-light" id="menu" hidden>
+  <nav aria-label="Main, mobile"><a href="#how">How it works</a><a href="#digest">The digest</a><a href="#report">Sample report</a><a href="#pricing">Pricing</a></nav>
+  <div class="h-menu__foot"><a class="h-btn h-btn--primary h-btn--xl" href="#">Book a walkthrough <span class="h-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a><a class="h-btn h-btn--secondary h-btn--xl" href="#">Sign in</a><p>Website compliance for regulated brands.</p></div>
+</div>
+
+<main>
+  <section class="h-hero h-paper h-stage h-motif">
+    <div class="h-hero__art" aria-hidden="true"><canvas data-fx="halftone"></canvas><picture><source media="(max-width: 760px)" srcset="../assets/hero-mobile.jpg"><img src="../assets/hero.jpg" alt=""></picture></div>
+    <div class="h-wrap h-wrap--wide h-hero__in">
+      <h1 class="h-display h-stack"><b>Know what changed</b> <span>before your customer does.</span></h1>
+      <div class="h-hero__foot">
+        <p class="h-lede">We read every page of your brand sites every day and send you the few findings that need a decision.</p>
+        <div class="h-btns"><a class="h-btn h-btn--primary h-btn--xl" href="#" data-attention>Book a walkthrough <span class="h-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a><a class="h-btn h-btn--secondary h-btn--xl" href="#report">See a sample report</a></div>
+        <div class="h-hero__proof"><span><b class="h-num">41</b>brand sites watched</span><span><b class="h-num">4.2 h</b>median time to a finding</span><span><b class="h-num">0</b>findings guessed</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="h-section h-field h-stage h-stage--gap h-motif h-glow" id="digest">
+    <canvas class="h-fx-bg" data-fx="field" aria-hidden="true"></canvas>
+    <div class="h-wrap">
+      <div class="h-head" data-reveal><h2 class="h-h1"><b>07:00, Tuesday.</b> <span>Three findings, and nothing else.</span></h2>
+        <p>No dashboard to check. The digest lands in your inbox with every finding sourced, and one click shows the evidence.</p></div>
+      <div class="h-window" style="margin-top: var(--h-s-8)" data-demo data-reveal="2">
+        <div class="h-window__bar"><span aria-hidden="true"><i></i><i></i><i></i></span>Inbox</div>
+        <div class="h-window__panes">
+          <aside class="h-window__side">
+            <div class="h-item is-new" data-at="500"><b>Northline <time class="h-num">07:00</time></b><span class="s">brand-site.com: 1 blocked, 2 to review</span><span>Efficacy claim not in label, safety…</span></div>
+            <div class="h-item"><b>Agency team <time>Mon</time></b><span>Re: homepage refresh, final copy</span></div>
+            <div class="h-item"><b>Legal review <time>Mon</time></b><span>MLR comments on the Q4 banner</span></div>
+            <div class="h-item"><b>Analytics <time>Fri</time></b><span>Weekly traffic report</span></div>
+          </aside>
+          <div class="h-window__main h-appear" data-at="1100">
+            <p class="digest-head"><span>Northline &lt;digest@northline.example&gt;</span><span class="h-num">07:00</span></p>
+            <h3 class="h-h3" style="margin-top: 10px">brand-site.com: 1 blocked, 2 to review</h3>
+            <p class="h-meta" style="margin-top: 6px">41 pages checked overnight, desktop and mobile, consent banner unanswered.</p>
+            <div class="digest-grid">
+              <div style="border-top: 1px solid var(--line)">
+                <button class="h-pick" data-mark="1" aria-pressed="true"><span class="h-tag h-tag--bad">Blocked</span><span><span class="t">Efficacy claim not in label</span><span class="c">/treatment · label §14.2</span></span></button>
+                <button class="h-pick" data-mark="2" aria-pressed="false"><span class="h-tag h-tag--warn">Review</span><span><span class="t">Safety info below the fold</span><span class="c">mobile, 390px · fair balance</span></span></button>
+                <button class="h-pick" data-mark="3" aria-pressed="false"><span class="h-tag h-tag--warn">Review</span><span><span class="t">Tag fires before consent</span><span class="c">hcp.brand-site.com · 2 requests</span></span></button>
+              </div>
+              <div>
+                <div class="evidence" data-card="1"><p class="digest-head"><span>brand-site.com/treatment</span><span class="h-num">captured 06:41</span></p>
+                  <div class="snip"><p class="h"><span class="h-hl">Clinically proven relief in just 2 weeks</span></p><p style="margin-top: 8px">For adults with moderate to severe symptoms.</p></div>
+                  <p class="fix">Suggested: relief <del>in just 2 weeks</del> <ins>from week 4</ins></p></div>
+                <div class="evidence" data-card="2" hidden><p class="digest-head"><span>brand-site.com, 390px wide</span><span class="h-num">captured 06:41</span></p>
+                  <div class="snip"><p class="h">Clinically proven relief</p><p style="margin-top: 8px"><span class="h-hl">Safety information starts 2.4 screens below this point.</span></p></div>
+                  <p class="fix">Suggested: move the first safety statement into the first screen.</p></div>
+                <div class="evidence" data-card="3" hidden><p class="digest-head"><span>hcp.brand-site.com</span><span class="h-num">captured 06:43</span></p>
+                  <div class="snip"><p class="h">Network, before any consent choice</p><p style="margin-top: 8px"><span class="h-hl">analytics.example.com/collect</span> ×2, 180 ms after load</p></div>
+                  <p class="fix">Suggested: load the tag only after consent.</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-foot"><span>Live demo. Click a finding to see its evidence.</span><button class="h-btn h-btn--secondary" data-replay>Replay</button></div>
+    </div>
+  </section>
+
+  <section class="h-section h-light" id="how">
+    <div class="h-wrap">
+      <div class="h-head" data-reveal><h2 class="h-h1"><b>We look closely,</b> <span>so your team only reads what matters.</span></h2>
+        <div><p>Three steps run every night. You only see the last one.</p><div class="h-btns" style="margin-top: var(--h-s-5)"><a class="h-btn h-btn--secondary h-btn--lg" href="#">See the method <span class="h-arrow" aria-hidden="true">→</span></a></div></div></div>
+      <div class="h-cards">
+        <article class="h-card" data-reveal><div class="h-card__media"><img src="../assets/media-j-overhead-squares.jpg" alt="Glass cubes of several sizes on white paper"></div>
+          <div class="h-card__body"><span class="h-card__k">01 · Capture</span><h3 class="h-h3">Every page, every view</h3><p>Desktop and mobile, opted in and opted out, each with a timestamped copy you can show an auditor.</p></div></article>
+        <article class="h-card" data-reveal="2"><div class="h-card__media"><img src="../assets/media-a-cube-light.jpg" alt="A clear glass cube casting blue light"></div>
+          <div class="h-card__body"><span class="h-card__k">02 · Compare</span><h3 class="h-h3">Against the source</h3><p>The label, your approved claims and the rules you name. Unclear means flagged, never guessed.</p></div></article>
+        <article class="h-card" data-reveal="3"><div class="h-card__media"><img src="../assets/media-d-grid-lift-light.jpg" alt="One glass tile lifted out of a grid"></div>
+          <div class="h-card__body"><span class="h-card__k">03 · Decide</span><h3 class="h-h3">Only what needs you</h3><p>Each finding with the quote, the rule and a fix your agency can apply the same day.</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="h-section h-section--flush h-light">
+    <div class="h-wrap">
+      <div class="h-stats" data-reveal>
+        <div class="h-stat"><span class="h-stat__label">From a change on your site to a finding in your inbox, median of 90 days</span><span class="h-stat__value">4.2<small>hours</small></span></div>
+        <div class="h-stat"><span class="h-stat__label">For comparison, a quarterly agency audit</span><span class="h-stat__value">38<small>days</small></span></div>
+        <div class="h-stat"><span class="h-stat__label">Findings marked as violations on a guess</span><span class="h-stat__value">0</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="h-section h-dark h-stage h-glow" id="report">
+    <canvas class="h-fx-bg" data-fx="field" aria-hidden="true"></canvas>
+    <div class="h-wrap split">
+      <div class="split__media" data-reveal><img src="../assets/media-e-grid-lift-dark.jpg" alt="A wall of dark glass tiles with one lit tile sliding forward"></div>
+      <div data-reveal="2">
+        <h2 class="h-h2"><b>One lit piece</b> <span>in a wall of quiet pages.</span></h2>
+        <p class="h-body" style="margin-top: var(--h-s-5)">Most of your site is fine most days. The report says so in one line and spends its words on the pages that changed.</p>
+        <ul>
+          <li><span class="h-count">1</span><span>The quote from your page, word for word.</span></li>
+          <li><span class="h-count">2</span><span>The rule it conflicts with, with its version and date.</span></li>
+          <li><span class="h-count">3</span><span>A suggested fix, marked as additions and deletions.</span></li>
+        </ul>
+        <div class="h-btns" style="margin-top: var(--h-s-6)"><a class="h-btn h-btn--primary h-btn--lg" href="#">Read a sample report <span class="h-arrow" aria-hidden="true">→</span></a><a class="h-btn h-btn--secondary h-btn--lg" href="#">How we source</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="h-section h-field h-stage h-stage--gap h-motif h-aurora" id="pricing" style="--motif-fade: radial-gradient(ellipse 60% 90% at 0% 0%, #000, transparent 75%)">
+    <canvas class="h-fx-bg" data-fx="field" aria-hidden="true"></canvas>
+    <div class="h-wrap h-band__in">
+      <h2 class="h-display h-stack" style="font-size: var(--h-t-h1)"><b>Send one URL.</b> <span class="h-accent">Get the report by Friday.</span></h2>
+      <div><p>A full review of one brand site, free, with every finding sourced. Keep it whether or not we talk again.</p>
+        <div class="h-btns"><a class="h-btn h-btn--primary h-btn--xl" href="#">Request the review <span class="h-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a></div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="h-footer h-footer--bleed h-dark">
+  <div class="h-wrap h-wrap--wide">
+    <div class="h-footer__top">
+      <h2 class="h-h1"><b>Every finding sourced.</b> <span>Every page, every night.</span></h2>
+      <div class="h-btns"><a class="h-btn h-btn--secondary h-btn--xl" href="#">Sample report <span class="h-arrow" aria-hidden="true">→</span></a><a class="h-btn h-btn--quiet h-btn--xl" href="#">Contact us</a></div>
+    </div>
+    <div class="h-footer__in">
+      <div><a class="h-brand" href="#"><svg class="h-mark" width="24" height="24"><use href="#h-mark"/></svg>Northline</a><p class="h-footer__about">Website compliance for regulated brands. Every finding sourced.</p></div>
+      <div><h4>Product</h4><ul><li><a href="#">How it works</a></li><li><a href="#">The digest</a></li><li><a href="#">Sample report</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="#">About</a></li><li><a href="#">Security</a></li><li><a href="#">Contact</a></li></ul></div>
+      <div><h4>Legal</h4><ul><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li></ul></div>
+    </div>
+    <div class="h-footer__base"><span>© 2026 Northline</span><span>Made with care, checked every night.</span></div>
+    <div class="h-footer__mark" aria-hidden="true"><span class="h-footer__word" data-fit="0.88" data-lens-text>Northline</span><canvas data-fx="lens"></canvas></div>
+  </div>
+</footer>
+</body>
+</html>

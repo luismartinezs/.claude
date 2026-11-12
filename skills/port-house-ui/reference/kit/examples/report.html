@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en" class="h-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>brand-site.com · Website compliance review · Northline</title>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+<script src="../kit.js" defer></script>
+<script src="../effects.js" defer></script>
+<script src="../cells.js" defer></script>
+<style>
+  /* Page layout only; components come from the kit. A report reads in one column at a comfortable width. */
+  .r-wrap { max-width: 1180px; margin: 0 auto; padding: 0 var(--h-gutter); }
+  .r-bar__title { justify-self: center; font-size: var(--h-t-small); color: var(--fg-muted); }
+  .r-bar__title b { color: var(--fg); font-weight: 600; }
+  .r-cover { padding: clamp(56px, 7vw, 104px) 0 clamp(48px, 6vw, 88px); }
+  .r-cover .h-display { font-size: clamp(44px, 5.4vw, 92px); margin-top: var(--h-s-5); max-width: 15em; }
+  .r-cover__grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--h-s-8); margin-top: var(--h-s-8); align-items: end; }
+  .r-meta { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px 20px; font-size: var(--h-t-small); }
+  .r-meta dt { color: var(--fg-muted); }
+  .r-stage { padding: 22px 24px; border-radius: var(--h-r-md); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+  .r-stage p { font-size: var(--h-t-meta); color: var(--fg-muted); margin-top: 12px; }
+  .r-sec { padding: clamp(64px, 8vw, 112px) 0; }
+  .r-sec + .r-sec { border-top: 1px solid var(--line); }
+  .r-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--h-s-7); align-items: end; margin-bottom: var(--h-s-7); }
+  .r-head p { color: var(--fg-2); font-size: 18px; max-width: 42ch; }
+  .r-stats .h-stat__cells { gap: 2px; } .r-stats .h-stat__cells i { width: 6px; height: 6px; }
+  .r-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--h-s-6); margin-bottom: var(--h-s-8); }
+  .r-panel[hidden] { display: none; }
+  .r-panel { margin-top: var(--h-s-5); }
+  .r-table td a { color: inherit; text-decoration: none; font-weight: 600; }
+  .r-table td a:hover { text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: 3px; }
+  .r-map { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--h-s-7); align-items: start; padding: 28px; border-radius: var(--h-r-md); background: var(--bg-2); }
+  .r-map ul { list-style: none; display: grid; gap: 8px; font-size: var(--h-t-small); }
+  .r-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: var(--h-t-meta); color: var(--fg-muted); margin-top: 14px; }
+  .r-legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .r-legend i { width: 9px; height: 9px; border-radius: 2px; background: #3E6DFE; opacity: .85; }
+  .r-legend i.lit { background: var(--cell-lit); opacity: 1; box-shadow: 0 0 0 1px var(--cell-lit-edge); }
+  .r-finding__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
+  .r-finding__k { display: flex; gap: 12px; align-items: center; font-size: var(--h-t-small); font-weight: 600; color: var(--fg-muted); }
+  .r-finding h2 { margin-top: var(--h-s-4); font-size: clamp(30px, 2.9vw, 44px); line-height: 1.06; }
+  .r-finding h3 { font-size: 15px; font-weight: 700; margin-top: var(--h-s-6); }
+  .r-finding p.body { color: var(--fg-2); margin-top: 6px; max-width: 54ch; }
+  .r-quote { margin-top: 8px; font-size: 20px; line-height: 1.45; font-weight: 600; }
+  .r-evidence { position: sticky; top: calc(var(--h-header-h) + 24px); }
+  .r-evidence figcaption { font-size: var(--h-t-meta); color: var(--fg-muted); margin-top: 12px; }
+  /* the prospect's page, as captured: neutral, not our design */
+  .m-nav { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #5B6170; padding-bottom: 14px; border-bottom: 1px solid #ECEEF2; }
+  .m-nav b { font-size: 16px; color: #2B2F38; letter-spacing: .02em; }
+  .m-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; margin-top: 18px; align-items: center; }
+  .m-h { font-size: 22px; line-height: 1.2; font-weight: 700; color: #2B2F38; }
+  .m-p { font-size: 14px; color: #5B6170; margin-top: 8px; }
+  .m-btn { display: inline-block; margin-top: 12px; font-size: 14px; background: #7A2E5A; color: #fff; padding: 6px 12px; border-radius: 4px; }
+  .m-img { aspect-ratio: 4 / 3; border-radius: 6px; background: linear-gradient(135deg, #F3E7EE, #E4D3DE); }
+  .m-line { height: 8px; border-radius: 3px; background: #ECEEF2; margin-top: 10px; }
+  .m-isi { margin-top: 16px; padding: 10px 12px; border: 1px solid #ECEEF2; border-radius: 4px; font-size: 14px; color: #5B6170; }
+  .m-isi b { color: #2B2F38; }
+  .r-next { padding: clamp(64px, 8vw, 112px) 0; }
+  .r-next .h-btns { margin-top: var(--h-s-6); }
+  .r-foot { padding: 40px 0; margin-top: var(--h-stage-inset); }
+  .r-foot .r-wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .r-foot p { font-size: var(--h-t-meta); color: var(--fg-muted); }
+  @media (max-width: 1000px) {
+    .r-cover__grid, .r-head, .r-finding__grid, .r-map { grid-template-columns: minmax(0, 1fr); }
+    .r-stats { grid-template-columns: 1fr; }
+    .r-evidence { position: static; }
+    .r-bar__title { display: none; }
+  }
+  @media print {
+    @page { size: A4; margin: 14mm 12mm; }
+    body { font-size: 13px; }
+    .r-cover, .r-sec { padding: 22px 0; }
+    .r-cover__grid, .r-head, .r-finding__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+    .r-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .r-evidence { position: static; }
+    .r-evidence, .h-capture, .r-stage, .h-stat, .r-map, tr { break-inside: avoid; }
+    .h-tabs { display: none; }
+    .r-panel[hidden] { display: block; margin-top: 24px; }
+    .h-capture--phone .h-capture__page { height: 500px; }
+    .h-table-wrap { overflow: visible; } .h-table td, .h-table th { white-space: normal; padding: 7px 6px; }
+    .r-foot { display: none; }
+  }
+  @media (max-width: 600px) { .r-meta { grid-template-columns: 1fr; gap: 2px; } .r-meta dd { margin-bottom: 8px; } .m-hero { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="h-mark" viewBox="0 0 24 24"><g stroke="var(--mk-line, none)" stroke-width="1" stroke-linejoin="round"><path d="M12 2 22 7.5 12 13 2 7.5Z" fill="#59EDED"/><path d="M2 7.5 12 13v9L2 16.5Z" fill="#1A3F7A"/><path d="M22 7.5 12 13v9l10-5.5Z" fill="#00225A"/></g></symbol>
+</defs></svg>
+
+<header class="h-header h-light">
+  <div class="h-wrap h-wrap--wide h-header__in">
+    <a class="h-brand" href="#"><svg class="h-mark" width="24" height="24"><use href="#h-mark"/></svg>Northline</a>
+    <p class="r-bar__title"><b>Website compliance review</b> · brand-site.com · NL-2026-0412</p>
+    <div class="h-header__end"><button class="h-btn h-btn--quiet h-header__hide-sm" onclick="print()">Save as PDF</button><a class="h-btn h-btn--primary" href="#next">Book a walkthrough</a></div>
+  </div>
+</header>
+
+<main>
+  <section class="h-paper h-stage h-motif r-cover">
+    <canvas class="h-fx-halftone" data-fx="halftone" aria-hidden="true"></canvas>
+    <div class="r-wrap">
+      <p class="h-kicker">Website compliance review · NL-2026-0412 · Confidential</p>
+      <h1 class="h-display h-stack"><b>brand-site.com</b> <span>has 3 findings that need a decision.</span></h1>
+      <div class="r-cover__grid">
+        <dl class="r-meta">
+          <dt>Prepared for</dt><dd>Brand team, Example Therapeutics</dd>
+          <dt>Site</dt><dd>brand-site.com and hcp.brand-site.com, 41 pages, desktop and mobile</dd>
+          <dt>Captured</dt><dd>4 Nov 2026, 09:12 ET, consent banner unanswered</dd>
+          <dt>Compared to</dt><dd>Velarin prescribing information rev. 10/2025; approved claims list v7</dd>
+          <dt>Reviewed by</dt><dd>Northline, with every finding checked by a person</dd>
+        </dl>
+        <div class="r-stage">
+          <ol class="h-steps"><li class="is-done"><i></i>Capture</li><li class="is-done"><i></i>Compare</li><li class="is-now" aria-current="step"><i></i>Decide</li></ol>
+          <p>We captured and compared. The last step is yours: each finding below has the quote, the rule and a suggested change.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="r-sec" id="summary">
+    <div class="r-wrap">
+      <div class="r-head" data-reveal><h2 class="h-h2"><b>In one minute.</b> <span>What we found, and what it asks of you.</span></h2>
+        <p>One claim goes beyond the label and should come down. Two items are judgment calls for your team. The other 38 pages are clean.</p></div>
+      <div class="r-stats" data-reveal>
+        <div class="h-stat"><span class="h-stat__label">Blocked: a claim the label does not support</span><span class="h-stat__value">1</span><div class="h-stat__cells" data-cells-of="41" data-cells-x="3"></div></div>
+        <div class="h-stat"><span class="h-stat__label">To review this week: judgment calls for your team</span><span class="h-stat__value">2</span><div class="h-stat__cells" data-cells-of="41" data-cells-x="17,29"></div></div>
+        <div class="h-stat"><span class="h-stat__label">Pages with no findings, desktop and mobile</span><span class="h-stat__value">38<small>of 41</small></span><div class="h-stat__cells" data-cells-of="41"></div></div>
+      </div>
+
+      <div class="h-tabs" role="tablist" aria-label="Findings view">
+        <button class="h-tab" role="tab" id="t-need" aria-controls="p-need" aria-selected="true">Needs a decision <span class="h-count">3</span></button>
+        <button class="h-tab" role="tab" id="t-all" aria-controls="p-all" aria-selected="false">All 41 pages</button>
+      </div>
+      <div class="r-panel" id="p-need" role="tabpanel" aria-labelledby="t-need">
+        <div class="h-table-wrap" tabindex="0" role="region" aria-label="Findings that need a decision">
+          <table class="h-table r-table">
+            <thead><tr><th><span class="h-sr">Marker</span></th><th>#</th><th>Finding</th><th>Page</th><th>Rule</th><th>State</th></tr></thead>
+            <tbody>
+              <tr aria-selected="true"><td class="h-rowmark"><i></i></td><td class="h-num">1</td><td><a href="#f1">Efficacy claim not supported by the label</a></td><td>/treatment</td><td>Label §14.2</td><td><span class="h-tag h-tag--bad">Blocked</span></td></tr>
+              <tr><td class="h-rowmark"><i></i></td><td class="h-num">2</td><td><a href="#f2">Safety information starts below the first screen on mobile</a></td><td>/ (390 px)</td><td>Fair balance</td><td><span class="h-tag h-tag--warn">Review</span></td></tr>
+              <tr><td class="h-rowmark"><i></i></td><td class="h-num">3</td><td><a href="#f3">Analytics tag fires before a consent choice</a></td><td>hcp.brand-site.com</td><td>Your consent policy</td><td><span class="h-tag h-tag--warn">Review</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="r-panel" id="p-all" role="tabpanel" aria-labelledby="t-all" hidden>
+        <div class="r-map">
+          <div>
+            <div data-cell-row data-cells-params='{"n":41,"cols":9,"lit":[3,17,29],"cell":22,"gap":7}' role="img" aria-label="41 pages: 3 with findings, 38 clean"></div>
+            <p class="r-legend"><span><i class="lit"></i>Page with a finding</span><span><i></i>Clean page</span></p>
+          </div>
+          <div>
+            <h3 class="h-h4">One square per page</h3>
+            <p class="h-body" style="margin-top: 6px">Each page was loaded on desktop and at 390 px, with no consent choice, opted out, and with Global Privacy Control on.</p>
+            <ul style="margin-top: 18px"><li><b>/treatment</b> · finding 1</li><li><b>/</b> at 390 px · finding 2</li><li><b>hcp.brand-site.com</b> · finding 3</li><li class="h-muted">38 other pages · no findings</li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <article class="r-sec r-finding h-pagebreak" id="f1">
+    <div class="r-wrap r-finding__grid">
+      <div>
+        <p class="r-finding__k"><span>Finding 1 of 3</span><span class="h-tag h-tag--bad">Blocked</span></p>
+        <h2 class="h-h2"><b>Efficacy claim</b> <span>not supported by the label.</span></h2>
+        <h3>What the page says</h3>
+        <p class="r-quote">“Clinically proven relief <span class="h-hl">in just 2 weeks</span>.”</p>
+        <h3>Why it matters</h3>
+        <p class="body">The label (§14.2, Clinical Studies) reports a significant difference from placebo from week 4. A shorter time to effect than the label supports is a claim the FDA treats as misleading.</p>
+        <h3>Suggested change</h3>
+        <div class="h-change"><blockquote>Clinically proven relief <del>in just 2 weeks</del> <ins>from week 4 for most patients</ins>.</blockquote></div>
+        <p class="h-sources"><span><b>Rule</b> Velarin label §14.2, rev. 10/2025</span><span><b>Captured</b> 4 Nov 2026, 09:12 ET</span><a class="h-link-line" href="#">Full page capture</a></p>
+      </div>
+      <figure class="r-evidence">
+        <div class="h-capture">
+          <div class="h-capture__bar"><b>brand-site.com/treatment</b><span class="h-num">Desktop · 09:12 ET</span></div>
+          <div class="h-capture__page">
+            <div class="m-nav"><b>VELARIN</b><span>How it works · Savings · For HCPs</span></div>
+            <div class="m-hero"><div><p class="m-h">Clinically proven relief <span class="h-hl">in just 2 weeks</span></p><p class="m-p">For adults with moderate to severe symptoms.</p><span class="m-btn">Talk to your doctor</span></div><div class="m-img"></div></div>
+            <div class="m-line" style="width: 92%; margin-top: 22px"></div><div class="m-line" style="width: 80%"></div><div class="m-line" style="width: 86%"></div>
+            <p class="m-isi"><b>Important Safety Information.</b> Do not take Velarin if you are allergic to…</p>
+            <button class="h-pin" style="left: 6px; top: 96px" aria-label="Finding 1: the claim on the page"><span>1 · Claim</span></button>
+          </div>
+        </div>
+        <figcaption>The claim is the page's main heading, above the first screen on desktop.</figcaption>
+      </figure>
+    </div>
+  </article>
+
+  <article class="r-sec r-finding h-pagebreak" id="f2">
+    <div class="r-wrap r-finding__grid">
+      <div>
+        <p class="r-finding__k"><span>Finding 2 of 3</span><span class="h-tag h-tag--warn">Review</span></p>
+        <h2 class="h-h2"><b>Safety information</b> <span>starts below the first screen on mobile.</span></h2>
+        <h3>What we saw</h3>
+        <p class="body">At 390 px wide, the benefit claim fills the first screen. The first safety statement starts 1.4 screens further down, after the image carousel.</p>
+        <h3>Why it is a judgment call</h3>
+        <p class="body">Fair balance asks that risk information be comparable in prominence to benefit claims. Placement on mobile is not fixed by rule; your medical, legal and regulatory reviewers decide.</p>
+        <h3>Suggested change</h3>
+        <p class="body">Move the first safety statement into the first screen on mobile, under the heading.</p>
+        <p class="h-sources"><span><b>Rule</b> Fair balance, 21 CFR 202.1(e)(5)</span><span><b>Captured</b> iPhone 15 viewport, 09:14 ET</span><a class="h-link-line" href="#">All mobile screenshots</a></p>
+      </div>
+      <figure class="r-evidence">
+        <div class="h-capture h-capture--phone">
+          <div class="h-capture__bar"><b>brand-site.com</b><span>390 px</span></div>
+          <div class="h-capture__page">
+            <div class="m-nav"><b>VELARIN</b><span>Menu</span></div>
+            <p class="m-h" style="margin-top: 16px">Clinically proven relief in just 2 weeks</p><p class="m-p">For adults with moderate to severe symptoms.</p><span class="m-btn">Talk to your doctor</span>
+            <div class="m-img" style="margin-top: 16px"></div>
+            <div class="h-fold" style="top: 316px"><span>End of first screen</span></div>
+            <div class="m-line" style="width: 90%; margin-top: 24px"></div><div class="m-line" style="width: 70%"></div>
+            <div class="m-img" style="margin-top: 14px; aspect-ratio: 16 / 7"></div>
+            <p class="m-isi" style="margin-top: 14px"><b>Important Safety Information.</b> Do not take…</p>
+            <button class="h-pin" style="left: 80%; top: 470px" aria-label="Finding 2: where safety information starts"><span>2 · Safety</span></button>
+          </div>
+        </div>
+        <figcaption>The dashed line is the bottom of the first screen on an iPhone 15.</figcaption>
+      </figure>
+    </div>
+  </article>
+
+  <article class="r-sec r-finding h-pagebreak" id="f3">
+    <div class="r-wrap r-finding__grid">
+      <div>
+        <p class="r-finding__k"><span>Finding 3 of 3</span><span class="h-tag h-tag--warn">Review</span></p>
+        <h2 class="h-h2"><b>Analytics tag</b> <span>fires before a consent choice.</span></h2>
+        <h3>What we saw</h3>
+        <p class="body">On hcp.brand-site.com, two requests to an analytics service leave the browser 180 ms after the page loads, before the consent banner is answered.</p>
+        <h3>Why it is a judgment call</h3>
+        <p class="body">Whether this breaks your policy depends on what the tag collects and on your consent settings. Your privacy team decides.</p>
+        <h3>Suggested change</h3>
+        <p class="body">Load the analytics tag only after a consent choice, through your consent manager.</p>
+        <p class="h-sources"><span><b>Rule</b> Your consent policy, as provided</span><span><b>Captured</b> Network log, 09:16 ET</span><a class="h-link-line" href="#">Full network log</a></p>
+      </div>
+      <figure class="r-evidence">
+        <div class="h-capture">
+          <div class="h-capture__bar"><b>hcp.brand-site.com · network</b><span class="h-num">no consent choice</span></div>
+          <div class="h-table-wrap" tabindex="0" role="region" aria-label="Network requests before consent">
+            <table class="h-table">
+              <thead><tr><th><span class="h-sr">Marker</span></th><th class="r">Time</th><th>Request</th><th>Consent</th></tr></thead>
+              <tbody>
+                <tr><td class="h-rowmark"><i></i></td><td class="r h-num">0 ms</td><td>hcp.brand-site.com/</td><td>Not needed</td></tr>
+                <tr class="is-lit"><td class="h-rowmark"><i></i></td><td class="r h-num">180 ms</td><td>analytics.example.com/collect</td><td>Not given</td></tr>
+                <tr class="is-lit"><td class="h-rowmark"><i></i></td><td class="r h-num">212 ms</td><td>analytics.example.com/collect</td><td>Not given</td></tr>
+                <tr><td class="h-rowmark"><i></i></td><td class="r h-num">340 ms</td><td>cdn.brand-site.com/app.js</td><td>Not needed</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <figcaption>Lit rows are requests sent before the visitor chose.</figcaption>
+      </figure>
+    </div>
+  </article>
+
+  <section class="r-sec" id="method">
+    <div class="r-wrap">
+      <div class="r-head" style="margin-bottom: 0"><h2 class="h-h2"><b>Method and limits.</b> <span>What this review did not do.</span></h2>
+        <div><p class="h-body">We loaded each page three times: no consent choice, opted out, and with Global Privacy Control on, on desktop and at 390 px. Every finding was checked by a person before it went into this report. Findings marked Review are not judged as violations; your team decides. Pages behind a login were not checked, and nothing here is legal advice.</p></div></div>
+    </div>
+  </section>
+
+  <section class="h-section h-field h-stage h-stage--gap h-noprint r-next" id="next">
+    <canvas class="h-fx-bg" data-fx="field" aria-hidden="true"></canvas>
+    <div class="r-wrap">
+      <h2 class="h-h1"><b>Want this every morning?</b> <span class="h-accent">One email, only what changed.</span></h2>
+      <div class="h-btns"><a class="h-btn h-btn--primary h-btn--xl" href="#">Book a walkthrough <span class="h-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a><a class="h-btn h-btn--secondary h-btn--xl" href="#">Reply to this report</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="h-footer--bleed h-dark r-foot">
+  <div class="r-wrap"><a class="h-brand" href="#"><svg class="h-mark" width="24" height="24"><use href="#h-mark"/></svg>Northline</a>
+    <p>Prepared by Northline for Example Therapeutics. Confidential. Every finding sourced.</p></div>
+</footer>
+<script>
+  // tabs switch their panels (kit.js marks the selected tab)
+  document.querySelectorAll('[role="tablist"]').forEach((l) => l.addEventListener('click', (e) => {
+    const t = e.target.closest('[role="tab"]'); if (!t) return;
+    l.querySelectorAll('[role="tab"]').forEach((x) => { document.getElementById(x.getAttribute('aria-controls')).hidden = x !== t; });
+  }));
+</script>
+</body>
+</html>
