@@ -4,7 +4,11 @@ import re, sys, os, shutil
 page, out = sys.argv[1], sys.argv[2]
 base = os.path.dirname(os.path.abspath(page)); os.makedirs(out, exist_ok=True)
 s = open(page).read()
-s = re.sub(r'<link rel="stylesheet" href="([^"]+)">', lambda m: '<style>\n' + open(os.path.join(base, m.group(1))).read() + '\n</style>', s)
+def css(href):
+    # inline a stylesheet; its relative url()s (the self-hosted fonts) become absolute file:// paths
+    path = os.path.join(base, href); d = os.path.dirname(os.path.abspath(path))
+    return re.sub(r"url\('(?![a-z]+:)([^']+)'\)", lambda u: "url('file://" + os.path.join(d, u.group(1)) + "')", open(path).read())
+s = re.sub(r'<link rel="stylesheet" href="([^"]+)">', lambda m: '<style>\n' + css(m.group(1)) + '\n</style>', s)
 # deferred scripts become inline modules (also deferred), so they still run after the page is parsed
 s = re.sub(r'<script src="([^"]+)"( defer)?></script>', lambda m: ('<script type="module">' if m.group(2) else '<script>') + '\n' + open(os.path.join(base, m.group(1))).read() + '\n</script>', s)
 # assets referenced relatively: copy the asset folder next to the output

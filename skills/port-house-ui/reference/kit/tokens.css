@@ -139,4 +139,7 @@
   color-scheme: dark;
 }
 .h-light, .h-paper, .h-field, .h-dark { background: var(--bg); color: var(--fg); }
+/* the spectrum as light on an edge (lit card arc and rim): gradient D on light surfaces, its light tints on dark ones */
+.h-light, :root, .h-paper { --rim-1: #2346FF; --rim-2: #6A3DFF; --rim-3: #B8237A; --rim-4: #F0529C; }
+.h-field, .h-dark { --rim-1: #59EDED; --rim-2: #8BA6FF; --rim-3: #B9A6FF; --rim-4: #FFB3D6; }
 

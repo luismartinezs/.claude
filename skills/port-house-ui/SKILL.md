@@ -19,7 +19,7 @@ your taste. The reference images are in `reference/kit/reference/`, and the live
 |---|---|---|
 | `tokens.css` | Palette, tint scales, type, space, shape, motion, and the four surfaces (`.h-light`, `.h-paper`, `.h-field`, `.h-dark`) | Always |
 | `components.css` | Every component: buttons and glyph, links, nav, tabs, forms, tags, tables and row markers, cards, stats, the cell pattern (steps, progress, loader, pins, pages), report evidence, header and footer, mobile menu, app tab bar and sheets, demo window, print | Always |
-| `fonts.css` | Switzer from the Fontshare CDN | Always (no font files are copied, by licence) |
+| `fonts.css` + `fonts/` | Switzer 200–800, self-hosted WOFF2 (`@font-face` with relative `url('fonts/…')`) | Always: copy `fonts/` beside `fonts.css` |
 | `kit.js` | Header hairline, reveals, button label roll, tabs and their cells, progress and stat cells, footer word fit, mobile menu, bottom sheets, scripted demos | Always |
 | `effects.js` | WebGL: hero halftone, dark-stage light field, footer glass lens, with tuned defaults | Marketing pages and report covers only |
 | `cells.js` | The interactive cell row (one square per site or page) | Where a cell row is used |
@@ -36,7 +36,10 @@ your taste. The reference images are in `reference/kit/reference/`, and the live
    Luis's approval. Apps get no decorative effects. Never place a cell row over a halftone field.
 5. **The accessibility floor:** text at least 14px, AA contrast at minimum, no horizontal scroll at 390px, 24px touch
    targets, reduced motion respected, and status shown with a word, not colour alone. The audit must pass.
-6. **Switzer licence:** load it from Fontshare as `fonts.css` does. Do not copy, subset, convert or modify the font files.
+6. **Self-host Switzer, never the Fontshare CDN.** A font CDN sends each visitor's IP address to a third party, which EU
+   courts have treated as a GDPR breach without consent (LG Munich I, 2022, Google Fonts). The ITF licence allows and
+   recommends self-hosting. Ship the official WOFF2 files in `fonts/` exactly as supplied: no subsetting, conversion or
+   modification. Never commit them to a public repository; if the product repo is public, stop and ask Luis.
 
 ## Porting steps
 
@@ -45,7 +48,9 @@ your taste. The reference images are in `reference/kit/reference/`, and the live
    - Existing design files. If `docs/design/design.md` exists for another identity, stop and ask Luis.
    - Which pages are prospect-facing (light) and which are Luis-facing (dark).
 2. **Copy the files.**
-   - Put `tokens.css`, `components.css` and `fonts.css` into the global styles, in this order.
+   - Put `tokens.css`, `components.css` and `fonts.css` into the global styles, in this order, with `fonts/` beside
+     `fonts.css` so its relative `url()`s resolve (bundlers such as Vite then fingerprint and emit the WOFF2 files).
+     Check the built page makes no request to a font CDN.
    - Put `kit.js`, plus `effects.js` and `cells.js` if needed, into static scripts loaded with `defer`.
    - Put `design.md` and `reference/` at `docs/design/`, and `tuner.html` beside them.
    - Keep the file names, so a later re-port can diff them.
@@ -71,6 +76,14 @@ your taste. The reference images are in `reference/kit/reference/`, and the live
   The bundler inlines deferred scripts as modules, so the JS-built parts are audited too.
   For a framework app, audit the built HTML or run the same checks against the dev server with Playwright.
 - **Look at it rendered** at 1440, 1920 and 390 px wide, with the cursor over the hero, the dark stages and the footer.
+- **Tap it at 390 px, with the menu closed.** Click the main CTA, a demo's Replay and any form button in a phone
+  context (Playwright `devices['iPhone 13']`; `click({ trial: true })` for a `mailto:`). Playwright refuses a click that
+  another element would receive. Neither the audit nor a screenshot catches an invisible layer swallowing taps: a kit
+  before `63ddea0` let the closed `.h-menu` cover the whole page on phones. Products ported from an older kit need
+  `[hidden] { display: none !important; }` in their copy of `components.css`.
+- **Look at it in a real browser while it loads and scrolls,** not only settled screenshots: a fallback font before
+  Switzer arrives, `[data-reveal]` blocks still invisible, and a hero stage with no render behind its pinned foot all
+  read as broken to a visitor. Preload the font weights the first screen uses; reveal section heads, not every figure.
 - **Visual QA** is the checklist at the end of `design.md`. "Judge the rendered interface, not the source code."
 
 ## Updating the skill

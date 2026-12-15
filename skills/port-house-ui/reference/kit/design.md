@@ -70,7 +70,7 @@ It flows on a 9 s period and is blurred 10px, so no band edges show.
 
 ## Typography
 
-**Switzer** (Fontshare, ITF Free Font License): use and self-host only. No modification, subsetting or format conversion.
+**Switzer** (Fontshare, ITF Free Font License) is **self-hosted** from `fonts/`, never loaded from the Fontshare CDN. A CDN request sends every visitor's IP address to a third party, which EU courts have treated as a GDPR breach without consent (LG Munich I, 2022, over Google Fonts). Use the official WOFF2 files exactly as supplied: no modification, subsetting or format conversion. Keep them out of public repositories and anywhere else they could be downloaded as fonts; serving them to your own pages is what the licence allows.
 
 | Role | Class | Size | Weight / leading / tracking |
 |---|---|---|---|
@@ -221,6 +221,13 @@ All classes are in `components.css`, and behaviour is in `kit.js` unless noted.
 - `.h-sources`: the sources line under a finding.
 - `.h-change`: the FDA change bar, with `del` in red and `ins` in green underlined.
 
+**Lit card** (`.h-litcard[data-litcard]`): the card that holds an offer (price, scope, terms, the one CTA). Approved 2026-11-12 (sample F, on the field).
+- At rest a short arc of light travels round the 1.5px border, one lap in 14 s.
+- With the cursor over it, the arc fades out and the border lights in the spectrum around the cursor (a 300px radial), the card tilts toward it (2° at most), and a faint white sheen (6%) follows. On leave the arc returns.
+- The follow is a critically damped spring (frequency 7), never 1:1. Touch screens and reduced motion keep the arc (still under reduced motion).
+- The spectrum is the light tints of gradient D on `.h-field` and `.h-dark` (`--rim-1…4` in `tokens.css`), and gradient D itself on light surfaces.
+- One per view, for the offer only. It is not a general card.
+
 **Demo window** (`.h-window`, `[data-demo]`): a scripted product replica that plays when it comes into view, with a Replay button. It always uses light tokens, even inside a dark stage.
 
 **Header and footer:**
@@ -256,7 +263,6 @@ All classes are in `components.css`, and behaviour is in `kit.js` unless noted.
 |---|---|---|
 | Halftone field `data-fx="halftone"` (`canvas.h-fx-halftone` on any section) | Hero stage, report cover | `cell 14, sigma 185, baseAlpha .16, minSize .22, maxSize .46, maxAlpha .26, rot 45, swirl 30, cyanShare .03, cyanMaxSize .55, cyanAlpha .40, cyanRot −45, cyanSwirl −70, follow 4.4, fade 1.6`. Squares fade from the top left; near the cursor they grow, turn and take cobalt, and 3% turn cyan with the opposite swirl |
 | Light field `data-fx="field"` | `.h-field` and `.h-dark` stages (digest, dark split, CTA band) | Navy or black base; gradient D light (cobalt, violet, pink) on domain-warped noise, slow (minutes), kept right and high away from text; the cursor bends it gently over about 1 s; grain against banding |
-| Glass lens `data-fx="lens"` | The footer wordmark | A rounded-square glass block follows the cursor; under it the letters print as cobalt-to-cyan halftone squares, and the rim refracts with a thin fringe. Parks on the word when the cursor leaves |
 
 **Effect rules:**
 - Never put a cell row on top of a halftone field. The two patterns clutter each other.
@@ -335,7 +341,7 @@ A generated interface conforms only if:
 - small selectable things behave as cells (grow, turn, one lit);
 - radii, borders, tints and shadows follow Shape;
 - motion uses the listed timings and eases, cursor effects are wide, flat and eased, and nothing is tied to scroll;
-- every gradient, glow and texture traces to gradient D, the field, the halftone or the lens;
+- every gradient, glow and texture traces to gradient D, the field or the halftone;
 - light pages end on a bleeding dark footer, and apps carry no decorative effect;
 - the audit passes on desktop and at 390px.
 
@@ -352,8 +358,11 @@ Judge the rendered interface, not the source code.
 - The cell pattern in components: all study ideas except a cell underline for links.
 - The landing, report (design approved; its content structure is Luis's to change per report) and console (desktop and mobile).
 - Borderless console cards.
+- No glass lens (2026-11-17). Over the hero headline or a page it read as an annoying animation, and over the footer wordmark it looked ugly; the footer wordmark is plain type. A live, cursor-tilted 3D block in the hero was also set aside as clunky.
 
 ## Inferred
+
+- The lit card on light surfaces (gradient D colours): only the field version was seen and approved.
 
 - The report's single 1180px column and A4 print layout.
 - The app's KPI card and detail rail widths (they live in the console page, not yet in the kit).

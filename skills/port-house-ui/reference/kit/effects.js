@@ -8,8 +8,6 @@
 // - data-fx="cells": dark stages as a wall of glass cells with slow light behind them. Cobalt light fills the
 //   cells; violet and magenta appear only as a thin dispersion fringe on lit rims; one cell is lit cyan ("this one").
 //   Near the cursor the cells take a little more light (wide gaussian).
-// - data-fx="lens": the glass block as a lens over the footer wordmark. Under the glass the letters become the
-//   halftone print (squares), the rim refracts with a thin colour fringe. Follows the cursor; parks when it leaves.
 // Rules for every effect: the cursor is followed through a critically damped ease (never 1:1); frames are drawn only
 // while something is still moving; nothing runs offscreen; DPR is capped at 2; without WebGL, or with
 // prefers-reduced-motion, the section keeps its CSS fallback (.h-motif) or a single static frame.
@@ -230,86 +228,5 @@ void main() {
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
     }) || cv.remove();
-  }
-
-  // ---- lens (footer wordmark) ----
-  const LENS = `precision mediump float;
-uniform sampler2D u_tex; uniform vec2 u_res, u_m; uniform float u_half, u_rad, u_cell, u_bev;
-uniform vec3 u_fg, u_a, u_b, u_glass;
-float box(vec2 p) { vec2 q = abs(p) - vec2(u_half) + u_rad; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - u_rad; }
-float ink(vec2 px) { return texture2D(u_tex, clamp(px / u_res, 0., 1.)).a; }
-void main() {
-  vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
-  vec2 d = px - u_m;
-  float sd = box(d);
-  float plain = ink(px);
-  if (sd > 1.5) { gl_FragColor = vec4(u_fg * plain, plain); return; }
-  vec2 nrm = normalize(vec2(box(d + vec2(1., 0.)) - box(d - vec2(1., 0.)), box(d + vec2(0., 1.)) - box(d - vec2(0., 1.))) + 1e-5);
-  float e = clamp(-sd / u_bev, 0., 1.);              // 0 at the rim, 1 past the bevel
-  float bend = (1. - e) * (1. - e);
-  vec2 look = u_m + d * .7 - nrm * bend * u_bev * 1.1; // magnified, refracted at the rim
-  // under the glass: the magnified letters printed as squares
-  vec2 cell = (floor(px / u_cell) + .5) * u_cell;
-  float cov = ink(u_m + (cell - u_m) * .7 - nrm * bend * u_bev * 1.1);
-  float s = sqrt(cov) * .86 * u_cell;
-  float sq = 1. - smoothstep(-.7, .7, max(abs(px.x - cell.x), abs(px.y - cell.y)) - s * .5);
-  vec3 print = mix(u_a, u_b, clamp(.5 + d.x / (u_half * 2.2) - d.y / (u_half * 3.), 0., 1.));
-  // the bevel shows the letters themselves, split into a thin fringe
-  float off = bend * u_bev * .22;
-  vec3 rim = vec3(ink(look + nrm * off), ink(look), ink(look - nrm * off));
-  vec3 col = u_glass * .55 + print * sq * e + rim * u_fg * (1. - e);
-  float spec = pow(max(dot(nrm, normalize(vec2(-.6, -.8))), 0.), 6.) * bend;
-  float edge = 1. - smoothstep(0., 1.6, abs(sd + .8));
-  col += vec3(.9, 1., 1.) * (spec * .55 + edge * .35);
-  float inside = 1. - smoothstep(-1., 1., sd);
-  vec4 outer = vec4(u_fg * plain, plain);
-  gl_FragColor = mix(outer, vec4(col, 1.), inside);
-}`;
-  for (const cv of document.querySelectorAll('canvas[data-fx="lens"]')) {
-    const word = cv.parentElement.querySelector('[data-lens-text]');
-    if (!word) { cv.remove(); continue; }
-    const fg = hex('#F2F6FC'), a = hex('#2346FF'), b = hex('#59EDED'), glass = hex('#0B1A3A');
-    let tex = null;
-    const lay = { half: 0 };
-    const st = mount(cv, LENS, {
-      host: 'footer, section', follow: 6, fade: 3,
-      rest: (s) => [s.w * .64, s.h * .52],
-      clamp: (s) => { const m = lay.half * .55; s.tx = Math.min(s.w - m, Math.max(m, s.tx)); s.ty = Math.min(s.h - m, Math.max(m, s.ty)); },
-      setup: (s) => {
-        // bake the wordmark into a texture, laid out where the DOM text sits
-        const { gl } = s, cr = cv.getBoundingClientRect(), wr = word.getBoundingClientRect(), cs = getComputedStyle(word);
-        const c2 = document.createElement('canvas'); c2.width = s.w; c2.height = s.h;
-        const x = c2.getContext('2d'), fs = parseFloat(cs.fontSize) * s.dpr;
-        x.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
-        const mt = x.measureText(word.textContent), lh = parseFloat(cs.lineHeight) * s.dpr;
-        const asc = mt.fontBoundingBoxAscent, desc = mt.fontBoundingBoxDescent;
-        const base = (wr.top - cr.top) * s.dpr + (lh - (asc + desc)) / 2 + asc;
-        // place each letter where the DOM put it (exact kerning and tracking match)
-        const node = word.firstChild, rg = document.createRange(); x.fillStyle = '#fff';
-        for (let i = 0; i < node.length; i++) {
-          rg.setStart(node, i); rg.setEnd(node, i + 1);
-          x.fillText(node.data[i], (rg.getBoundingClientRect().left - cr.left) * s.dpr, base);
-        }
-        if (!tex) tex = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c2);
-        lay.half = Math.min(s.h * .42, 230 * s.dpr);
-      },
-      draw: (s) => {
-        const { gl, u } = s;
-        gl.uniform2f(u.u_res, s.w, s.h); gl.uniform2f(u.u_m, s.mx, s.my);
-        gl.uniform1f(u.u_half, lay.half); gl.uniform1f(u.u_rad, lay.half * .16); gl.uniform1f(u.u_bev, lay.half * .2);
-        gl.uniform1f(u.u_cell, (parseFloat(cv.dataset.fxCell) || 9) * s.dpr);
-        gl.uniform3fv(u.u_fg, fg); gl.uniform3fv(u.u_a, a); gl.uniform3fv(u.u_b, b); gl.uniform3fv(u.u_glass, glass);
-        gl.uniform1i(u.u_tex, 0);
-        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      },
-    });
-    if (!st) { cv.remove(); continue; }
-    cv.parentElement.classList.add('fx-lens-on');
-    // re-bake once web fonts and the wordmark fit (kit.js) have settled
-    document.fonts?.ready.then(() => requestAnimationFrame(st.resize));
   }
 })();

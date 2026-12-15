@@ -40,3 +40,6 @@ orchestrator/*.log
 orchestrator/.window/
 !CLAUDE.md
 !statusline.sh
+
+# Switzer WOFF2 (ITF licence): never in this public repo. The kit source holds them; sync-skill.sh copies them in.
+skills/port-house-ui/reference/kit/fonts/

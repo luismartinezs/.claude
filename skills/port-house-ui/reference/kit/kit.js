@@ -7,6 +7,7 @@
 // - [data-fit] text is sized so its line fills its parent's content width; data-fit="0.9" fills 90% (the footer wordmark).
 // - Cell pattern helpers: .h-tab gets its three cells; [data-progress="14/24"] draws a cell bar;
 //   .h-stat__cells[data-cells-of="20"][data-cells-x="13"] draws a stat's cell row.
+// - [data-litcard]: the lit card's edge layers and its eased cursor follow (tilt, rim light, sheen).
 // - [data-menu]: burger + full-screen mobile menu. [data-sheet="id"]: bottom sheet over a scrim (window.hOpenSheet).
 // prefers-reduced-motion: everything is shown in its final state at once.
 (() => {
@@ -128,5 +129,32 @@
       const t = e.target.closest('[role="tab"]'); if (!t) return;
       list.querySelectorAll('[role="tab"]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
     });
+  }
+
+  // Lit card: the cursor is followed through a critically damped spring (frequency 7), never 1:1; it draws only while
+  // something moves. Tilt is 2° at most (4° across the card). Touch screens and reduced motion keep the resting arc.
+  for (const card of document.querySelectorAll('[data-litcard]')) {
+    for (const k of ['arc', 'rim']) if (!card.querySelector(':scope > .h-litcard__' + k)) {
+      const i = document.createElement('i'); i.className = 'h-litcard__' + k; i.setAttribute('aria-hidden', 'true'); card.prepend(i);
+    }
+    if (reduce || !matchMedia('(hover: hover)').matches) continue;
+    const W = 7, AMP = 4, s = { x: .8, y: 0, l: 0 }, v = { x: 0, y: 0, l: 0 }, t = { x: .8, y: 0, l: 0 };
+    let raf = 0, last = 0;
+    const frame = (now) => {
+      const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+      let moving = false;
+      for (const k of ['x', 'y', 'l']) {
+        v[k] += (W * W * (t[k] - s[k]) - 2 * W * v[k]) * dt; s[k] += v[k] * dt;
+        if (Math.abs(t[k] - s[k]) > .001 || Math.abs(v[k]) > .001) moving = true;
+      }
+      const st = card.style;
+      st.setProperty('--lc-x', (s.x * 100).toFixed(2) + '%'); st.setProperty('--lc-y', (s.y * 100).toFixed(2) + '%');
+      st.setProperty('--lc-lift', s.l.toFixed(3));
+      st.setProperty('--lc-ry', ((s.x - .5) * AMP * s.l).toFixed(3) + 'deg'); st.setProperty('--lc-rx', ((.5 - s.y) * AMP * s.l).toFixed(3) + 'deg');
+      raf = moving ? requestAnimationFrame(frame) : 0;
+    };
+    const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+    card.addEventListener('pointermove', (e) => { const r = card.getBoundingClientRect(); t.x = (e.clientX - r.left) / r.width; t.y = (e.clientY - r.top) / r.height; t.l = 1; kick(); });
+    card.addEventListener('pointerleave', () => { t.l = 0; kick(); });
   }
 })();

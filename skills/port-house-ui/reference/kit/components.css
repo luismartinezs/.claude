@@ -7,6 +7,9 @@
 html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
 body { font-family: var(--h-font); font-size: var(--h-t-body); line-height: var(--h-lh-body); background: var(--bg); color: var(--fg); }
 img, svg, video, canvas { display: block; max-width: 100%; }
+/* The hidden attribute always wins. Components that set their own display (the mobile menu is display:flex) beat the
+   browser's [hidden] rule, and the closed menu, a transparent full-screen fixed layer, then swallowed every tap on phones. */
+[hidden] { display: none !important; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; text-align: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -405,11 +408,9 @@ section > canvas.h-fx-halftone { position: absolute; inset: 0; width: 100%; heig
 /* ---------- WebGL effects (effects.js). Each canvas has a CSS fallback underneath that it hides once running. ---------- */
 section > canvas.h-fx-bg, footer > canvas.h-fx-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .fx-on.h-glow::after, .fx-on.h-aurora::after { display: none; }
-/* footer wordmark under the glass lens: the DOM text keeps the layout, the canvas draws it */
+/* footer wordmark: plain type (the glass lens over it was removed 2026-11-17) */
 .h-footer__mark { position: relative; margin-top: clamp(56px, 7vw, 112px); }
 .h-footer__mark .h-footer__word { margin-top: 0; }
-.h-footer__mark canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.fx-lens-on .h-footer__word { color: transparent; }
 
 /* ---------- the cell pattern (studied in pattern-study.html, picked 2026-11-12) ----------
    Grow and turn on interaction; mostly cobalt, one lit cyan (sometimes only on interaction). Cells are rounded
@@ -550,3 +551,23 @@ html.h-menu-open .h-header { background: var(--bg); border-bottom-color: transpa
 .h-sheet__grip { width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 0 auto 12px; }
 .h-sheet__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .h-sheet, .h-scrim { transition: none; } }
+
+/* ---------- lit card: the card that holds an offer (approved 2026-11-12, sample F) ----------
+   At rest a short arc of light travels round the border (one lap in 14 s). With a cursor over it the arc fades out,
+   the border lights in the spectrum around the cursor (a wide radial, 300px), the card tilts toward it (2° at most)
+   and a faint sheen follows; on leave the arc returns. kit.js adds the two edge layers and the eased follow
+   ([data-litcard]); without hover (phones) or under reduced motion only the arc shows, still under reduced motion. */
+@property --h-arc { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.h-litcard { position: relative; border-radius: var(--h-r-md); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+  transform: perspective(1100px) rotateX(var(--lc-rx, 0deg)) rotateY(var(--lc-ry, 0deg)); }
+.h-litcard > * { position: relative; z-index: 1; }
+.h-litcard::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(520px circle at var(--lc-x, 50%) var(--lc-y, 0%), rgba(255, 255, 255, calc(var(--lc-lift, 0) * .06)), transparent 70%); }
+.h-litcard > .h-litcard__arc, .h-litcard > .h-litcard__rim { position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.h-litcard__arc { background: conic-gradient(from var(--h-arc), transparent 0deg 270deg, var(--rim-1) 305deg, var(--rim-2) 325deg, var(--rim-3) 340deg, var(--rim-4) 352deg, transparent 360deg);
+  opacity: calc(1 - var(--lc-lift, 0)); animation: h-arc 14s linear infinite; }
+@keyframes h-arc { to { --h-arc: 360deg; } }
+.h-litcard__rim { background: radial-gradient(300px circle at var(--lc-x, 80%) var(--lc-y, 0%), var(--rim-1), var(--rim-2) 30%, var(--rim-3) 48%, var(--rim-4) 62%, transparent 78%); opacity: var(--lc-lift, 0); }
+@media (prefers-reduced-motion: reduce) { .h-litcard__arc { animation: none; --h-arc: 300deg; } }
+@media print { .h-litcard__arc, .h-litcard__rim, .h-litcard::after { display: none; } .h-litcard { transform: none; } }
